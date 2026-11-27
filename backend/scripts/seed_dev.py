@@ -128,6 +128,45 @@ for n, cohort in (("3", "K1"), ("4", "K2")):
         employer_name_source="Synthetic Bakery",
         designation="Baker assistant",
     )
+# Youth portal login with an ended and a running job, for the placement history screen and the
+# Playwright check. Synthetic. Sign in as portal.youth@example.org / dev-youth-password-2.
+from apps.portal import services as _portal_seed  # noqa: E402
+
+if not ParticipantEnrollment.objects.filter(source_enrollment_no="PY1").exists():
+    cc = CohortCourse.objects.get(cohort__code="K1")
+    _py = Participant.objects.create(
+        full_name_source="Portal Youth", gender="female", age_at_source=24
+    )
+    _pe = ParticipantEnrollment.objects.create(
+        participant=_py,
+        cohort_course=cc,
+        project=cc.cohort.project,
+        institution=inst,
+        source_enrollment_no="PY1",
+    )
+    _mail = "portal.youth@example.org"
+    ParticipantContact.objects.create(participant=_py, kind="email", value=_mail, is_primary=True)
+    for _kw in (
+        {"start_date": _date(2026, 1, 5), "end_date": _date(2026, 5, 30),
+         "employer_name_source": "Synthetic Bakery", "designation": "Baker assistant"},
+        {"start_date": _date(2026, 7, 1), "employer_name_source": "Synthetic Traders Ltd",
+         "designation": "Shop assistant"},
+    ):  # fmt: skip
+        _placements.record_manual(actor=None, enrollment_id=_pe.pk, pathway="wage", **_kw)
+    _portal_seed.send_invite(
+        actor=User.objects.get(username="dev.admin"), participant=_py, email=_mail
+    )
+    import hashlib as _hl  # noqa: E402
+
+    _tok = "dev-seed-token-" + str(_py.pk)
+    _inv = _py.youth_account.invites.latest("created_at")
+    _inv.token_hash = _hl.sha256(_tok.encode()).hexdigest()
+    _inv.save(update_fields=["token_hash"])
+    _portal_seed.activate(token=_tok, password="dev-youth-password-2")  # noqa: S106
+    _portal_seed.give_consent(
+        user=User.objects.get(username=_mail), version=_portal_seed.CONSENT_VERSION
+    )
+
 # Referral workflow (T-046): a placement officer with a caseload, a manager over that caseload,
 # and an employer with open opportunities. All synthetic.
 from datetime import date, timedelta  # noqa: E402

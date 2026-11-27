@@ -41,6 +41,10 @@ export interface MyPlacement {
     designation: string;
     pathway: string;
     start_date: string | null;
+    end_date: string | null;
+    running: boolean;
+    exit_feedback: { rating: number; comment: string; given_on: string } | null;
+    can_give_feedback: boolean;
   }[];
   referrals: {
     id: string;

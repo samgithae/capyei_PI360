@@ -4,6 +4,8 @@ import { api } from '@/lib/api';
 import { DataCard } from '@/components/data-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
+import { ExitFeedbackForm } from './exit-feedback-form';
+import { JobChangeCard } from './job-change-card';
 import type { MyPlacement } from './journey';
 
 /** Where the learner ended up: placements on record and referrals that ended in a placement. */
@@ -47,9 +49,20 @@ export function MyPlacementPage() {
                 <p>{p.employer}</p>
                 {p.pathway && <p>{p.pathway}</p>}
                 {p.start_date && <p>Started: {p.start_date}</p>}
+                <p>
+                  {p.running ? 'Still working here' : `Ended: ${p.end_date}`}
+                </p>
+                {p.exit_feedback && (
+                  <p>
+                    Your feedback: {p.exit_feedback.rating} out of 5
+                    {p.exit_feedback.comment && ` – ${p.exit_feedback.comment}`}
+                  </p>
+                )}
               </div>
+              {p.can_give_feedback && <ExitFeedbackForm placementId={p.id} />}
             </DataCard>
           ))}
+          <JobChangeCard />
         </>
       )}
     </div>

@@ -293,6 +293,39 @@ class YouthPlacementView(_Youth):
         return self.run(services.placement)
 
 
+class ExitFeedbackSerializer(serializers.Serializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    comment = serializers.CharField(max_length=1000, allow_blank=True, required=False)
+
+
+class YouthExitFeedbackView(_Youth):
+    @extend_schema(
+        operation_id="youth_exit_feedback", request=ExitFeedbackSerializer, responses={201: dict}
+    )
+    def post(self, request, pk):
+        s = ExitFeedbackSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        response = self.run(services.exit_feedback, placement_id=pk, **s.validated_data)
+        response.status_code = status.HTTP_201_CREATED
+        return response
+
+
+class JobChangeSerializer(serializers.Serializer):
+    note = serializers.CharField(max_length=500, allow_blank=True, required=False)
+
+
+class YouthJobChangeView(_Youth):
+    @extend_schema(
+        operation_id="youth_job_change", request=JobChangeSerializer, responses={201: dict}
+    )
+    def post(self, request):
+        s = JobChangeSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        response = self.run(services.report_job_change, **s.validated_data)
+        response.status_code = status.HTTP_201_CREATED
+        return response
+
+
 # The skills pick-list a youth uses on their own CV: the staff views, gated by self-service.
 YouthSkillSearch, YouthSkillCategories, YouthSkillPopular, YouthSkillAdd = (
     participants.skill_catalogue(

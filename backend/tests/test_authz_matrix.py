@@ -171,6 +171,8 @@ MATRIX = {
     "youth/journey": {"GET": "youth.self_service"},
     "youth/notices": {"GET": "youth.self_service", "POST": "youth.self_service"},
     "youth/placement": {"GET": "youth.self_service"},
+    "youth/placement/<uuid:pk>/exit-feedback": {"POST": "youth.self_service"},
+    "youth/job-change": {"POST": "youth.self_service"},
     "youth/opportunities/<uuid:pk>": {"GET": "youth.self_service"},
     "participants/<uuid:pk>/residence": {"PUT": "participants.edit"},
     "participants/<uuid:pk>/profile": {

@@ -113,4 +113,23 @@ export const YOUTH_GUIDES: Guide[] = [
     related: ['youth-add-skills'],
     updated: '2026-11',
   },
+  {
+    slug: 'youth-my-placement',
+    title: 'My placement: your jobs, feedback and changes',
+    summary:
+      'See your jobs, tell us how a finished job was, or tell us you changed jobs.',
+    group: 'Youth',
+    needs: YOUTH,
+    to: { path: '/me/placement', label: 'Open my placement' },
+    steps: [
+      'My placement lists every job staff have recorded for you, the one you are in now first.',
+      'When a job has ended, a short form asks how it was for you. Choose a rating from 1 to 5 and, if you want, write a comment. You can send it once; after that it is shown but cannot be changed.',
+      'Your comment is kept private to the programme team. Staff cannot change what you wrote.',
+      'If you have changed jobs or stopped working, choose "I changed jobs" and add a short note if you like. A staff member checks it and updates your record. Nothing changes until they do.',
+      'You can tell us once a day.',
+    ],
+    why: 'Your feedback helps the programme see which employers treat young people well.',
+    related: ['youth-start'],
+    updated: '2026-11',
+  },
 ];

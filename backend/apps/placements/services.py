@@ -11,7 +11,7 @@ from collections import Counter
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 
 from apps.audit import services as audit
@@ -700,19 +700,44 @@ def undo_import(*, actor, placement_ids) -> int:
 
 
 def for_enrollments(enrollment_ids) -> list[dict]:
-    """Verified-or-imported placements that were mapped as a real placement, for the learner's
-    own page. Only facts, no review notes."""
-    rows = Placement.objects.filter(enrollment_id__in=list(enrollment_ids), status="placed")
-    return [
-        {
-            "id": str(p.id),
-            "employer": p.employer.name if p.employer_id else p.employer_name_source,
-            "designation": p.designation,
-            "pathway": p.get_pathway_display() if p.pathway else "",
-            "start_date": p.start_date.isoformat() if p.start_date else None,
-        }
-        for p in rows.select_related("employer")
-    ]
+    """NEW-052: the youth's own episodes, running first then the ones that ended, newest first.
+    Only placements mapped as a real placement; only facts (no review notes, no exit reason).
+    For an ended episode: the youth's exit feedback if it exists, else that they may give it."""
+    rows = list(
+        Placement.objects.filter(enrollment_id__in=list(enrollment_ids), status="placed")
+        .select_related("employer", "exit_feedback")
+        .order_by(F("end_date").desc(nulls_first=True), "-start_date", "-created_at")
+    )
+    out = []
+    for p in rows:
+        fb = getattr(p, "exit_feedback", None)
+        out.append(
+            {
+                "id": str(p.id),
+                "employer": p.employer.name if p.employer_id else p.employer_name_source,
+                "designation": p.designation,
+                "pathway": p.get_pathway_display() if p.pathway else "",
+                "start_date": p.start_date.isoformat() if p.start_date else None,
+                "end_date": p.end_date.isoformat() if p.end_date else None,
+                "running": p.end_date is None,
+                "exit_feedback": {
+                    "rating": fb.rating,
+                    "comment": fb.comment,
+                    "given_on": fb.given_on.isoformat(),
+                }
+                if fb
+                else None,
+                "can_give_feedback": p.end_date is not None and fb is None,
+            }
+        )
+    return out
+
+
+def episode_of(enrollment_ids, placement_id) -> Placement | None:
+    """One of these enrollments' placements, or None: so a youth can only act on their own."""
+    return Placement.objects.filter(
+        pk=placement_id, enrollment_id__in=list(enrollment_ids), status="placed"
+    ).first()
 
 
 # --- for reporting (T-070) -------------------------------------------------------------------

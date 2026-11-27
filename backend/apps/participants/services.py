@@ -896,6 +896,7 @@ flag_for_review = review_flag.flag
 review_history = review_flag.history
 mark_reviewed = review_flag.mark_reviewed
 officer_flag = review_flag.officer_flag
+report_job_change = review_flag.job_change_report
 ReviewError = review_flag.ReviewError
 
 

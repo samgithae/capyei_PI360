@@ -19,7 +19,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from apps.api import access
+from apps.api import access, tunables
 from apps.audit import services as audit
 from apps.identity import services as identity
 from apps.participants import services as participants
@@ -346,13 +346,47 @@ def mark_notices_seen(*, user) -> dict:
 
 
 def placement(*, user) -> dict:
-    """The learner's own placements: imported records and placed referrals."""
+    """The learner's own placements (running and ended) and placed referrals."""
     account = _consented_account(user)
     pid = account.participant_id
     return {
         "placements": placements.for_enrollments(participants.enrollment_ids(pid)),
         "referrals": referrals.learner_placed(pid),
     }
+
+
+def exit_feedback(*, user, placement_id, rating, comment="") -> dict:
+    """NEW-053 (D-079): the youth gives feedback on a job that has ended. One per episode, and
+    never editable afterwards. It is recorded as the youth's own words (not assisted). Whether
+    the comment is confidential follows the admin default at this moment (NEW-076)."""
+    account = _consented_account(user)
+    episode = placements.episode_of(
+        participants.enrollment_ids(account.participant_id), placement_id
+    )
+    if episode is None:
+        raise PortalError("account", "No such placement.")  # shown as 404: not theirs to see
+    try:
+        placements.record_exit_feedback(
+            actor=user,
+            placement_id=episode.pk,
+            rating=rating,
+            comment=comment,
+            assisted=False,
+            confidential=bool(tunables.get("exit.confidential_default", 1)),
+        )
+    except placements.PlacementError as exc:
+        raise PortalError("exit_feedback", str(exc)) from exc
+    return placement(user=user)
+
+
+def report_job_change(*, user, note="") -> dict:
+    """NEW-052: "I changed jobs". It goes to the officers' review list and changes no placement."""
+    account = _consented_account(user)
+    try:
+        participants.report_job_change(actor=user, p=account.participant, note=note)
+    except participants.ReviewError as exc:
+        raise PortalError("note" if exc.field == "note" else "report", str(exc)) from exc
+    return {"reported": True}
 
 
 # --- self-registration requests (NEW-044, NEW-072; D-083) ---------------------------------

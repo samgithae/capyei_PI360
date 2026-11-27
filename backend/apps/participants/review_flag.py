@@ -1,9 +1,12 @@
 """The review flag (D-084, NEW-050): a work list of youth whose record someone should look at.
 
 It is separate from ``Participant.status`` and blocks nothing: matching, referrals and the youth's
-own portal ignore it. Four things set it (self-registration linked, the youth edited key details,
-an import changed key fields, an officer flagged it with a reason). Any officer who can see the
+own portal ignore it. Five things set it (self-registration linked, the youth edited key details,
+an import changed key fields, an officer flagged it with a reason, the youth said their job
+changed). Any officer who can see the
 youth and holds ``participants.edit`` may mark it reviewed, one at a time or in bulk."""
+
+from datetime import timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -12,17 +15,19 @@ from apps.audit import services as audit
 
 from .models import Participant, ReviewEvent
 
-SELF_REGISTRATION, SELF_EDIT, IMPORT_CHANGE, OFFICER = (
+SELF_REGISTRATION, SELF_EDIT, IMPORT_CHANGE, OFFICER, JOB_CHANGE = (
     "self_registration",
     "self_edit",
     "import_change",
     "officer_flag",
+    "job_change_report",
 )
 REASONS = {
     SELF_REGISTRATION: "Signed themselves up and was linked to this record",
     SELF_EDIT: "Changed their own details",
     IMPORT_CHANGE: "An import changed key fields",
     OFFICER: "Flagged by an officer",
+    JOB_CHANGE: "Told us they changed jobs",
 }
 SELF_EDIT_KEYS = {"given_name", "family_name", "other_names", "gender", "date_of_birth",
                   "full_name_source", "origin_county_id"}  # fmt: skip
@@ -56,6 +61,23 @@ def flag(*, p: Participant, reason: str, actor=None, note: str = "") -> None:
         object_id=p.pk,
         after={"reason": reason},  # never the note: it is free text
     )
+
+
+JOB_CHANGE_NOTE_MAX = 500
+
+
+def job_change_report(*, actor, p: Participant, note: str = "") -> None:
+    """NEW-052: the youth says their job changed. It only puts them on the review list, with what
+    they wrote as the note; it never touches a placement. One report a day is enough, so a
+    second one inside a day is refused rather than piling up in the history."""
+    note = (note or "").strip()
+    if len(note) > JOB_CHANGE_NOTE_MAX:
+        raise ReviewError(f"Keep it to {JOB_CHANGE_NOTE_MAX} characters.", "note")
+    if ReviewEvent.objects.filter(
+        participant=p, reason=JOB_CHANGE, created_at__gte=timezone.now() - timedelta(days=1)
+    ).exists():
+        raise ReviewError("You told us about this today. A staff member will look at it.")
+    flag(p=p, reason=JOB_CHANGE, actor=actor, note=note)
 
 
 def officer_flag(*, actor, p: Participant, note: str) -> None:
