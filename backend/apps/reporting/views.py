@@ -15,12 +15,15 @@ class DashboardView(APIView):
 
     @extend_schema(
         operation_id="reporting_dashboard",
-        parameters=[OpenApiParameter("period", str)],
+        parameters=[OpenApiParameter("period", str), OpenApiParameter("project", str)],
         responses={200: dict},
     )
     def get(self, request):
+        g = request.query_params
         return Response(
-            services.dashboard(request.user, period=request.query_params.get("period", "90"))
+            services.dashboard(
+                request.user, period=g.get("period", "90"), project=g.get("project", "")
+            )
         )
 
 
@@ -29,7 +32,9 @@ class DrilldownView(APIView):
 
     @extend_schema(
         operation_id="reporting_drilldown",
-        parameters=[OpenApiParameter(n, str) for n in ("key", "period", "offset", "page_size")],
+        parameters=[
+            OpenApiParameter(n, str) for n in ("key", "period", "project", "offset", "page_size")
+        ],
         responses={200: dict},
     )
     def get(self, request):
@@ -40,7 +45,12 @@ class DrilldownView(APIView):
         except ValueError:
             offset, size = 0, 25
         out = services.drilldown(
-            request.user, g.get("key", ""), period=g.get("period", "90"), offset=offset, size=size
+            request.user,
+            g.get("key", ""),
+            period=g.get("period", "90"),
+            project=g.get("project", ""),
+            offset=offset,
+            size=size,
         )
         if out is None:
             raise NotFound()

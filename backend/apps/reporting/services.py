@@ -41,6 +41,7 @@ METRICS = [
     ("Open opportunity", "An opportunity with status Open that is not archived.", False),
     ("Overdue referral", "A referral still in progress with no movement for the number of days set in Rules.", True),
     ("Time to placement", "Median days from submission to the Placed stage, for referrals placed in the period.", False),
+    ("Follow-ups due", "Check-ins on placed youth that are still open and either overdue or due within the next few days. Cancelled check-ins are not counted.", False),
 ]  # fmt: skip
 NOT_CAPTURED = [
     "Retention at 30, 90 and 180 days (no follow-up records yet)",
@@ -74,9 +75,10 @@ def _stalled_days():
     return intelligence.setting("support.stalled_days")
 
 
-def outcomes(user, ids, refs, can_youth=True):
+def outcomes(user, ids, refs, can_youth=True, enrollment_ids=None):
     """``(referred, placed, placement records)`` among the youth ``ids`` the user may see.
-    Shared with the exports so a number in an export is the number on the dashboard."""
+    Shared with the exports so a number in an export is the number on the dashboard.
+    ``enrollment_ids`` narrows the placement records to those enrolments (a project filter)."""
     referred = {r["participant_id"] for r in refs} & ids if can_youth else set()
     ref_placed = {
         r["participant_id"]
@@ -84,13 +86,17 @@ def outcomes(user, ids, refs, can_youth=True):
         if r["stage"] in PLACED_STAGES or (r["stage"] == "closed" and r["placed_at"])
     }
     owners = participants.enrollment_owners(user) if can_youth else {}
+    if enrollment_ids is not None:
+        owners = {e: p for e, p in owners.items() if e in enrollment_ids}
     recs = [p for p in placements.placed_facts() if p["enrollment_id"] in owners]
     placed = (ref_placed & ids) | {owners[p["enrollment_id"]] for p in recs}
     return referred, placed, recs
 
 
-def _universe(user, days, today) -> dict:
-    """Every metric the user can see: ``{key: (kind, [ids])}`` plus supporting facts."""
+def _universe(user, days, today, project="") -> dict:
+    """Every metric the user can see: ``{key: (kind, [ids])}`` plus supporting facts.
+    ``project`` narrows the youth, their referrals, placements and check-ins to one project's
+    enrolments; employers and opportunities are not tied to a project and stay as they are."""
     since = today - timedelta(days=days) if days else None
     sets: dict = {}
     facts: dict = {}
@@ -99,6 +105,15 @@ def _universe(user, days, today) -> dict:
     can_emp = has_permission(user, "employers.view")
 
     youth = participants.report_facts(user) if can_youth else []
+    enrols = participants.enrollment_facts(user) if can_youth else []
+    projects = sorted({str(e["project_id"]) for e in enrols if e["project_id"]})
+    enrol_ids = None
+    project = project if project in projects else ""  # a project you cannot see is no filter
+    if project:
+        mine = [e for e in enrols if str(e["project_id"]) == project]
+        enrol_ids = {e["id"] for e in mine}
+        in_project = {e["participant_id"] for e in mine}
+        youth = [y for y in youth if y["id"] in in_project]
     by_id = {y["id"]: y for y in youth}
     ids = set(by_id)
     sets["youth.registered"] = ("youth", sorted(ids, key=str))
@@ -115,7 +130,9 @@ def _universe(user, days, today) -> dict:
         sets.setdefault(f"youth.county.{k}", ("youth", []))[1].append(y["id"])
 
     refs = referrals.report_facts(user) if can_ref else []
-    referred, placed, recs = outcomes(user, ids, refs, can_youth)
+    if project:
+        refs = [r for r in refs if r["participant_id"] in ids]
+    referred, placed, recs = outcomes(user, ids, refs, can_youth, enrol_ids)
     sets["youth.referred"] = ("youth", sorted(referred, key=str))
     sets["youth.not_referred"] = ("youth", sorted(ids - referred, key=str))
     sets["youth.placed"] = ("youth", sorted(placed, key=str))
@@ -177,6 +194,11 @@ def _universe(user, days, today) -> dict:
         emp_by_county=emp_by_county,
         stalled_days=stalled,
         can=(can_youth, can_ref, can_emp),
+        project_ids=projects,
+        project=project,
+        enrollment_ids=sorted(
+            (e["id"] for e in enrols if enrol_ids is None or e["id"] in enrol_ids), key=str
+        ),
     )
     return {"sets": sets, "facts": facts}
 
@@ -254,10 +276,18 @@ def _not_captured(user) -> list[str]:
     ]
 
 
-def dashboard(user, *, period="90", today=None) -> dict:
+def _follow_ups(user, f, today) -> dict | None:
+    """Check-ins due, among the youth in view. None when the user may not see placements."""
+    if not has_permission(user, "placements.view"):
+        return None
+    c = placements.followup_counts(f["enrollment_ids"], today=today)
+    return {"due": c["overdue"] + c["due_soon"], "overdue": c["overdue"]}
+
+
+def dashboard(user, *, period="90", project="", today=None) -> dict:
     today = today or date.today()
     days = PERIODS.get(period, 90)
-    u = _universe(user, days, today)
+    u = _universe(user, days, today, project)
     s, f = u["sets"], u["facts"]
     can_youth, can_ref, can_emp = f["can"]
     registered = _n(s, "youth.registered")
@@ -322,10 +352,17 @@ def dashboard(user, *, period="90", today=None) -> dict:
         if _n(s, key):
             alerts.append({"key": key, "label": label, "hint": hint, "count": _n(s, key)})
 
+    follow_ups = _follow_ups(user, f, today)
     return {
         "recent": _recent(u),
         "period": period if period in PERIODS else "90",
         "since": f["since"].isoformat() if f["since"] else None,
+        "project": f["project"],
+        "projects": [
+            {"id": p["id"], "name": p["name"]}
+            for p in participants.report_options()["projects"]
+            if p["id"] in f["project_ids"]
+        ],
         "can": {"youth": can_youth, "referrals": can_ref, "employers": can_emp},
         "tiles": {
             "registered": registered,
@@ -337,6 +374,7 @@ def dashboard(user, *, period="90", today=None) -> dict:
             "active_employers": _n(s, "employers.active"),
             "open_opportunities": _n(s, "opportunities.open"),
             "median_days_to_placement": median(waits) if waits else None,
+            "follow_ups": follow_ups,
         },
         "funnel": [
             {"label": "Registered", "key": "youth.registered", "count": registered},
@@ -381,10 +419,10 @@ def dashboard(user, *, period="90", today=None) -> dict:
     }
 
 
-def drilldown(user, key, *, period="90", offset=0, size=25, today=None) -> dict | None:
+def drilldown(user, key, *, period="90", project="", offset=0, size=25, today=None):
     """The records behind one number, in pages. None when the key is not a metric."""
     today = today or date.today()
-    u = _universe(user, PERIODS.get(period, 90), today)
+    u = _universe(user, PERIODS.get(period, 90), today, project)
     if key not in u["sets"]:
         return None
     kind, ids = u["sets"][key]

@@ -14,13 +14,14 @@ export function DashboardListPage() {
   const key = sp.get('key') ?? '';
   const period = sp.get('period') ?? '90';
   const title = sp.get('title') ?? 'Records';
+  const project = sp.get('project') ?? '';
   const [offset, setOffset] = useState(0);
   const [size, setSize] = useState(30);
   const q = useQuery({
-    queryKey: ['dashboard-list', key, period, offset, size],
+    queryKey: ['dashboard-list', key, period, project, offset, size],
     queryFn: () =>
       api<Drill>(
-        `/reporting/drilldown?key=${encodeURIComponent(key)}&period=${period}&offset=${offset}&page_size=${size}`,
+        `/reporting/drilldown?key=${encodeURIComponent(key)}&period=${period}&project=${encodeURIComponent(project)}&offset=${offset}&page_size=${size}`,
       ),
   });
   if (q.isError)

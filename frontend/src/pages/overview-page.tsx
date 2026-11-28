@@ -6,6 +6,7 @@ import {
   BadgeCheck,
   Briefcase,
   CalendarClock,
+  ClipboardCheck,
   Send,
   Users,
   UserX,
@@ -79,6 +80,14 @@ const TONE: Record<Tone, { soft: string; text: string; bar: string }> = {
   },
 };
 
+const DEFS = (d: Dashboard) => {
+  const m = new Map(d.metrics.map((x) => [x.name, x]));
+  return (name: string) => {
+    const x = m.get(name);
+    return x ? { definition: x.meaning, working: !x.approved } : {};
+  };
+};
+
 const pct = (v: number | null) => (v === null ? 'n/a' : `${v}%`);
 
 /** A KPI card: icon, animated number, label, and an optional progress meter. */
@@ -90,6 +99,8 @@ function Stat({
   note,
   meter,
   to,
+  definition,
+  working,
 }: {
   icon: ReactNode;
   tone: Tone;
@@ -98,6 +109,8 @@ function Stat({
   note?: string;
   meter?: number | null;
   to: string;
+  definition?: string;
+  working?: boolean;
 }) {
   const c = TONE[tone];
   return (
@@ -122,6 +135,14 @@ function Stat({
               <div className="mt-2 text-sm text-muted-foreground">{note}</div>
             )}
           </div>
+          {definition && (
+            <p className="text-xs text-muted-foreground">
+              {working && (
+                <span className="font-medium">Working definition. </span>
+              )}
+              {definition}
+            </p>
+          )}
           {meter !== undefined && (
             <Progress
               aria-label={label}
@@ -240,10 +261,14 @@ export function OverviewPage() {
   const { can } = useAuth();
   const seeImports = can('imports.run');
   const [period, setPeriod] = useState('90');
+  const [project, setProject] = useState('');
 
   const dash = useQuery({
-    queryKey: ['dashboard', period],
-    queryFn: () => api<Dashboard>(`/reporting/dashboard?period=${period}`),
+    queryKey: ['dashboard', period, project],
+    queryFn: () =>
+      api<Dashboard>(
+        `/reporting/dashboard?period=${period}&project=${encodeURIComponent(project)}`,
+      ),
   });
   const health = useQuery({
     queryKey: ['health'],
@@ -253,7 +278,9 @@ export function OverviewPage() {
 
   const d = dash.data;
   const t = d?.tiles;
-  const go = (key: string, title: string) => listUrl(key, title, period);
+  const def = d ? DEFS(d) : () => ({});
+  const go = (key: string, title: string) =>
+    listUrl(key, title, period, project);
 
   const genderTotal = d?.gender.reduce((n, g) => n + g.count, 0) ?? 0;
   const genderConfig: ChartConfig = Object.fromEntries(
@@ -279,6 +306,14 @@ export function OverviewPage() {
           description="Are young people moving from registration and training into work, and where are we losing them? Click any number to see the records."
           actions={
             <div className="flex flex-wrap items-center gap-2">
+              {d && d.projects.length > 1 && (
+                <FilterSelect
+                  label="All projects"
+                  value={d.project}
+                  options={d.projects}
+                  onChange={setProject}
+                />
+              )}
               <FilterSelect
                 label="Period"
                 value={period}
@@ -326,6 +361,7 @@ export function OverviewPage() {
                   note={`${t.referred} referred so far`}
                   meter={t.registered ? (100 * t.referred) / t.registered : 0}
                   to={go('youth.registered', 'Registered youth')}
+                  {...def('Registered youth')}
                 />
               )}
               {d.can.youth && (
@@ -337,6 +373,7 @@ export function OverviewPage() {
                   note={`Placement rate ${pct(t.placement_rate)}`}
                   meter={t.placement_rate}
                   to={go('youth.placed', 'Placed youth')}
+                  {...def('Placed')}
                 />
               )}
               {d.can.referrals && (
@@ -348,6 +385,7 @@ export function OverviewPage() {
                   note={`Conversion to placement ${pct(t.conversion)}`}
                   meter={t.conversion}
                   to={go('referrals.submitted', 'Referrals submitted')}
+                  {...def('Referral conversion')}
                 />
               )}
               {d.can.employers && (
@@ -358,6 +396,18 @@ export function OverviewPage() {
                   value={t.open_opportunities}
                   note={`${t.active_employers} active employers`}
                   to={go('opportunities.open', 'Open opportunities')}
+                  {...def('Open opportunity')}
+                />
+              )}
+              {t.follow_ups && (
+                <Stat
+                  icon={<ClipboardCheck className="size-5" />}
+                  tone={t.follow_ups.overdue > 0 ? 'destructive' : 'primary'}
+                  label="Follow-ups due"
+                  value={t.follow_ups.due}
+                  note={`${t.follow_ups.overdue} overdue`}
+                  to="/followups"
+                  {...def('Follow-ups due')}
                 />
               )}
             </div>

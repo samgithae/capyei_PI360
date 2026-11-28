@@ -447,12 +447,13 @@ export const STAFF_GUIDES: Guide[] = [
     to: { path: '/', label: 'Open the dashboard' },
     steps: [
       'Open the dashboard from Overview. Choose the period at the top: it applies to referrals submitted and placements, not to the count of registered youth.',
-      'Read the four tiles, then Needs attention for referrals with no movement, opportunities closing soon and youth never referred.',
-      'Click any number. The list page shows exactly the records that were counted, so the count and the list always match.',
+      'If you can see more than one project, a project selector sits next to the period: choose one to narrow the youth, referral, placement and follow-up numbers to it, or All projects to go back. It can narrow what you see but never widen it. Employers and opportunities are shared, so the project does not narrow them.',
+      'Read the tiles, then Needs attention for referrals with no movement, opportunities closing soon and youth never referred. Each tile says what it counts; Working definition means CAP-YEI has not approved it yet, so treat it as provisional. Follow-ups due (check-ins that are overdue or due soon) only shows if you may view placements, and opens the Follow-ups page. Open opportunities counts employer vacancies, not youth who are open to work.',
+      'Click any number. The list page shows exactly the records that were counted, with the period and project you chose, so the count and the list always match.',
       'The gender chart shows the split of registered youth, with the placed numbers under it. Recent opportunities and Recent referrals list the five newest; click a name to open the record.',
     ],
     why: 'You only see numbers and records inside your scope, and a section is left out if you cannot open its list. Retention, training completion and skills demand are not shown because PI 360 does not hold that data yet.',
-    related: ['support-queue'],
+    related: ['support-queue', 'followups'],
     updated: '2026-11',
   },
   {

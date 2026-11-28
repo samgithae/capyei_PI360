@@ -25,7 +25,10 @@ export interface Dashboard {
     active_employers: number;
     open_opportunities: number;
     median_days_to_placement: number | null;
+    follow_ups: { due: number; overdue: number } | null;
   };
+  project: string;
+  projects: { id: string; name: string }[];
   funnel: Count[];
   gender: (Count & {
     placed_key: string;
@@ -68,5 +71,10 @@ export const PERIODS = [
   { id: 'all', name: 'All time' },
 ];
 /** The page that lists the records behind one dashboard number. */
-export const listUrl = (key: string, title: string, period: string) =>
-  `/dashboard/list?key=${encodeURIComponent(key)}&period=${period}&title=${encodeURIComponent(title)}`;
+export const listUrl = (
+  key: string,
+  title: string,
+  period: string,
+  project = '',
+) =>
+  `/dashboard/list?key=${encodeURIComponent(key)}&period=${period}&title=${encodeURIComponent(title)}${project ? `&project=${encodeURIComponent(project)}` : ''}`;

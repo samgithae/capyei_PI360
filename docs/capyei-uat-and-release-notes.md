@@ -1,0 +1,69 @@
+# CAP-YEI release: UAT script and release notes (NEW-068)
+
+Draft, 27 Nov 2026. All data in the checks below is synthetic. Nothing here is approval to use real
+data: D-084, D-088, D-089 and D-090 stay open, and every metric marked *working definition* awaits
+CAP-YEI approval (B43).
+
+## 1. Release notes
+
+**Youth portal**
+- *My placement* lists the youth's own placements, current and past (NEW-052).
+- After a job ends the youth can give exit feedback once, from the portal. It is marked as given by
+  the youth and copies the confidentiality default at the time (NEW-053, NEW-076).
+- A youth can tell us their job has changed. This only flags the record for officer review; it
+  changes no placement (NEW-053).
+- Mobile and accessibility pass for those screens, checked at 375px with an accessibility scan
+  (NEW-055).
+
+**Dashboard (NEW-063)**
+- A project selector filters the youth, referral, placement and follow-up tiles. Projects the user
+  cannot see are never offered, and an unknown project is ignored. Employers and opportunities are
+  shared across projects, so they are not filtered.
+- New tile: *Follow-ups due* (open check-ins that are overdue or due within the next few days),
+  shown only to people who may view placements.
+- Every tile shows its definition, with "Working definition" while it is not approved.
+- "Open for opportunities" (a youth availability flag) is not built because the flag (B9 to B12) is
+  not. The existing *Open opportunities* tile counts employer vacancies, which is a different thing.
+
+**Reports (NEW-064)**: already built before this release (project scorecard, retention at the
+configured check-in points with changed-employer and self-employed splits, referral conversion,
+employer pipeline). Each report lists its definitions and hides small groups. The 30/90 day and
+6/12/24 month points are set in the check-in steps, not in code.
+
+**Disability access log (NEW-073)**: verified, not changed. Every read and change writes an audit
+event with the youth and the actor but never the answer. The answer is absent from the detail, list,
+export and CV. The bulk import writes one summary event with counts only.
+
+## 2. The 10 scenarios: coverage and sign-off
+
+| # | Scenario | Automated check | Status |
+|---|---|---|---|
+| 1 | Officer A cannot reach Project B youth | `tests/test_project_isolation.py` (404 on youth endpoints, list excludes); `tests/test_dashboard_project.py` (dashboard filter cannot widen scope) | API covered; no UI e2e |
+| 2 | Shared youth visible to both officers | `test_each_officer_sees_their_project_and_the_shared_youth` | API covered |
+| 3 | Mandatory mismatch not made eligible by a rating | needs NEW-030 (B-COMP, B18) | **Not built** |
+| 4 | Not "open for opportunities" is excluded from suggestions | needs the availability flag | **Not built** |
+| 5 | Changing employer makes a new episode | `test_a_second_placement_is_a_new_row`, `placements.episode_of` | API covered |
+| 6 | Too little feedback: no unsupported rating | `test_under_the_minimum_says_insufficient_evidence` | API covered |
+| 7 | A youth cannot see another youth's assessment or notes | portal 404 tests in `test_youth_portal.py`, `test_youth_placements.py` | API covered, to be re-checked |
+| 8 | Bulk verification records officer, date and changes | `tests/test_profile_verification.py` | To be re-checked against the scenario wording |
+| 9 | Self-registration does not duplicate people | `test_link_never_creates_a_person`, `test_two_sign_ups_cannot_link_to_one_record` | API covered |
+| 10 | Project exports hold only authorised records | `test_exports_hold_only_the_officers_projects` | API covered |
+
+The Playwright suite does not yet have one test per scenario. Scenarios 3 and 4 cannot be automated
+until their features exist. Adding browser tests for 1, 2, 7 and 10 on the seed is the remaining
+NEW-067 work.
+
+## 3. UAT steps for CAP-YEI (synthetic seed)
+
+1. Sign in as the Project officer for Project One. The directory shows only that project's youth
+   and the shared youth. Open a Project Two youth by link: "not found".
+2. On the dashboard, choose a project. The numbers change and a number's list agrees with its tile.
+   Each tile shows its definition and the working-definition label.
+3. Open *Follow-ups due*. The count matches the Follow-ups page (overdue plus due soon).
+4. Sign in as the seeded Portal Youth. *My placement* shows the history. Send exit feedback on the
+   ended job; the form is then gone. Report a job change; an officer sees the record flagged for
+   review and no placement has changed.
+5. As an administrator, switch on the disability feature, record an answer as a permitted user, and
+   open the audit log: the events name the youth and actor and hold no answer.
+
+Sign-off: ____________  Date: ________
