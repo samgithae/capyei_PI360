@@ -13,7 +13,7 @@ Reviewer: ____________  Date: ____________  Outcome: approve / approve with chan
 
 CAP-YEI and the DPO answered Part A of the decision pack (passed on by the user on 23 Nov 2026). They are recorded below **as given**. The table in §1 is kept as written.
 
-**Still open, and still gating real use:** A2 / D-090. The lawful basis, notice wording and retention period for each row N1 to N8 are still **"DPO"** in §1. Checklist items 24 to 40 are still not reviewed. No feature below is switched on for real youth until the DPO confirms them.
+**Still open, and still gating real use:** A2 / D-090. Retention is stated as **10 years** for N1, N2, N3, N4, N5 and N7 (30 Nov 2026); N6 and N8 have none yet. The lawful basis and notice wording for every row are still **"DPO"** in §1. Checklist items 24 to 40 are still not reviewed. No feature below is switched on for real youth until the DPO confirms them.
 
 | Row | Answer received | Source |
 |---|---|---|
@@ -36,13 +36,13 @@ CAP-YEI and the DPO answered Part A of the decision pack (passed on by the user 
 
 | # | Data | Purpose | Collected from / by | Who would see it | Flows out? | Lawful basis | Notice wording | Retention |
 |---|---|---|---|---|---|---|---|---|
-| N1 | **Trainer competency assessment**: score per criterion, optional comment, assessor, date (D-074, D-075) | Show readiness; later an optional, preferred matching factor | Trainer or development officer | Staff with the assessment permission in scope. The youth sees their own (wording to be agreed). Employers never see it. | No. Reports show totals only. | DPO | DPO | DPO |
-| N2 | **Employer rating by youth or officer**: five criteria 1–5, note (D-077) | Employer quality evidence | Youth (portal) or officer | Staff with `employers.view`. Averages only, hidden below the minimum count. Employers: none in the pilot. | No | DPO | DPO | DPO |
-| N3 | **Exit feedback and comments** at the end of a placement (D-079) | Learn why placements end; employer evidence | Youth (portal) or officer-assisted | Staff in scope. Never shown to the employer individually. | No | DPO | DPO | DPO |
-| N4 | **Disability**: Yes / No / Prefer not to say / Not recorded (D-082) | Reasonable adjustments; aggregate reporting | Youth self-declared or officer | Only roles with a new `participants.view_disability` permission. Reports show totals with small-cell suppression. | No identifiable export | DPO | DPO | DPO |
-| N5 | **Salary band** at follow-up (D-080) | Outcome reporting | Officer at follow-up | Restricted staff; totals in reports | No identifiable export | DPO | DPO | DPO |
+| N1 | **Trainer competency assessment**: score per criterion, optional comment, assessor, date (D-074, D-075) | Show readiness; later an optional, preferred matching factor | Trainer or development officer | Staff with the assessment permission in scope. The youth sees their own (wording to be agreed). Employers never see it. | No. Reports show totals only. | DPO | DPO | 10 years (stated by the product owner, 30 Nov 2026) |
+| N2 | **Employer rating by youth or officer**: five criteria 1–5, note (D-077) | Employer quality evidence | Youth (portal) or officer | Staff with `employers.view`. Averages only, hidden below the minimum count. Employers: none in the pilot. | No | DPO | DPO | 10 years (stated by the product owner, 30 Nov 2026) |
+| N3 | **Exit feedback and comments** at the end of a placement (D-079) | Learn why placements end; employer evidence | Youth (portal) or officer-assisted | Staff in scope. Never shown to the employer individually. | No | DPO | DPO | 10 years (stated by the product owner, 30 Nov 2026) |
+| N4 | **Disability**: Yes / No / Prefer not to say / Not recorded (D-082) | Reasonable adjustments; aggregate reporting | Youth self-declared or officer | Only roles with a new `participants.view_disability` permission. Reports show totals with small-cell suppression. | No identifiable export | DPO | DPO | 10 years (stated by the product owner, 30 Nov 2026) |
+| N5 | **Salary band** at follow-up (D-080) | Outcome reporting | Officer at follow-up | Restricted staff; totals in reports | No identifiable export | DPO | DPO | 10 years (stated by the product owner, 30 Nov 2026) |
 | N6 | **Availability history**: Open / Closed for opportunities, who set it, reason (D-073) | Decide who is suggested for jobs | Youth or officer | Staff in scope; the youth sees the current value and who set it | No | DPO | DPO | DPO |
-| N7 | **Self-registration request**: name, contact, e-mail/phone verification state, officer decision, including rejected requests (D-083) | Let youth ask to join without an invitation | The applicant | Officers reviewing the queue. The applicant is never told whether a matching record exists. | No | DPO | DPO | DPO |
+| N7 | **Self-registration request**: name, contact, e-mail/phone verification state, officer decision, including rejected requests (D-083) | Let youth ask to join without an invitation | The applicant | Officers reviewing the queue. The applicant is never told whether a matching record exists. | No | DPO | DPO | 10 years (stated by the product owner, 30 Nov 2026) |
 | N8 | **Review flag**: Needs Review / Reviewed, with trigger and reviewer (D-084) | Work queue for data changes | System and officers | Staff in scope | No | DPO | DPO | DPO |
 
 ## 2. Checklist (continues the numbering of `data-protection-review.md`)

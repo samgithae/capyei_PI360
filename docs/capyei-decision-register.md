@@ -1,6 +1,6 @@
 # CAPYEI meeting of 23 November 2026: decision and clarification register
 
-**PI360** · Planning document · 23 Nov 2026 · Status: **answers received 23 Nov 2026**. 21 of D-070 to D-090 are now Decided (D-089, D-090 and D-077 on 30 Nov 2026). D-090 has no lawful basis recorded yet: the answer is awaited. See §0.
+**PI360** · Planning document · 23 Nov 2026 · Status: **answers received 23 Nov 2026**. 21 of D-070 to D-090 are now Decided (D-089, D-090 and D-077 on 30 Nov 2026). D-090: retention 10 years recorded for six data types; lawful basis and notice wording still awaited. See §0.
 
 ## 0. Answers received (23 Nov 2026)
 
@@ -596,6 +596,7 @@ These are the questions CAP-YEI must answer before the meeting requirements can 
 - **Recommendation:**
   - Developers prepare an addendum to `docs/data-protection-review.md` describing each new field, who sees it and where it flows (NEW-001).
   - The DPO decides the basis, notice and retention.
+- **Partly answered 30 Nov 2026:** retention is **10 years** for assessments, youth ratings of employers, exit comments, disability, salary bands and self-registration requests (including rejected). Lawful basis and notice wording are not yet stated, so the features stay off in production. No automatic deletion exists yet; it would need a build item if the 10 years is to be enforced.
 - **Blocks:** Production enablement of NEW-019 to NEW-025, NEW-026 to NEW-029, NEW-034 to NEW-039, NEW-040 to NEW-043, NEW-044 to NEW-049, NEW-053.
 - **Approver:** CAP-YEI DPO.
 
