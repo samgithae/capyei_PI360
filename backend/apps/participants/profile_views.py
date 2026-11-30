@@ -128,6 +128,22 @@ class VerificationSerializer(serializers.Serializer):
     notes = serializers.CharField(max_length=1000, required=False, allow_blank=True)
 
 
+class VerificationItemSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=sorted(profile.KINDS))
+    id = serializers.UUIDField()
+
+
+class BulkVerificationSerializer(serializers.Serializer):
+    items = serializers.ListField(
+        child=serializers.DictField(), allow_empty=False, max_length=profile.BULK_LIMIT
+    )
+    status = serializers.ChoiceField(choices=sorted(profile.BULK_STATUSES))
+    method = serializers.ChoiceField(
+        choices=sorted(profile.METHOD_CODES), required=False, allow_blank=True
+    )
+    notes = serializers.CharField(max_length=1000, required=False, allow_blank=True)
+
+
 def _participant(request, pk):
     try:
         return Participant.objects.visible_to(request.user, archived=None).get(pk=pk)
@@ -219,6 +235,42 @@ class ProfileVerificationView(APIView):
                     p=p,
                     kind=d["kind"],
                     fact_id=d["id"],
+                    status=d["status"],
+                    method=d.get("method", ""),
+                    notes=d.get("notes", ""),
+                )
+            )
+        except profile.ProfileError as exc:
+            _fail(exc)
+
+
+class ProfileBulkVerificationView(APIView):
+    """Check many of one youth's entries at once (Verified or Needs reassessment), all or none."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"POST": EDIT}
+
+    @extend_schema(
+        operation_id="participants_profile_verification_bulk",
+        request=BulkVerificationSerializer,
+        responses={200: dict},
+    )
+    def post(self, request, pk):
+        p = _participant(request, pk)
+        s = BulkVerificationSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        items = []
+        for it in d["items"]:
+            ref = VerificationItemSerializer(data=it)
+            ref.is_valid(raise_exception=True)
+            items.append(ref.validated_data)
+        try:
+            return Response(
+                profile.bulk_verify(
+                    actor=request.user,
+                    p=p,
+                    items=items,
                     status=d["status"],
                     method=d.get("method", ""),
                     notes=d.get("notes", ""),

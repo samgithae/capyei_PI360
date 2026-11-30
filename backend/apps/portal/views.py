@@ -461,6 +461,7 @@ class DecisionSerializer(serializers.Serializer):
     reason = serializers.CharField(max_length=500)
     participant_id = serializers.UUIDField(required=False)
     confirm_similar = serializers.BooleanField(required=False, default=False)
+    cohort_course_id = serializers.UUIDField(required=False, allow_null=True)
 
 
 class RegistrationMatchesView(APIView):
@@ -523,6 +524,7 @@ class RegistrationCreateView(APIView):
             services.create_registration(
                 actor=request.user, req=req, reason=body.validated_data["reason"],
                 confirm_similar=body.validated_data["confirm_similar"],
+                cohort_course_id=body.validated_data.get("cohort_course_id"),
             )  # fmt: skip
         except services.RegistrationFailure as exc:
             _fail(exc)
@@ -532,6 +534,18 @@ class RegistrationCreateView(APIView):
                 "invite": services.invite_registrant(actor=request.user, req=req),
             }
         )
+
+
+class RegistrationOffersView(APIView):
+    """Project courses an officer can place an approved youth in."""
+
+    permission_classes = [HasPermission, FlagGate]
+    required_permission = {"GET": "participants.edit"}
+    required_flag = services.REGISTRATION_FLAG
+
+    @extend_schema(operation_id="registrations_offers", responses={200: list})
+    def get(self, request):
+        return Response(services.enrolment_options())
 
 
 class RegistrationProfileView(APIView):
@@ -563,6 +577,7 @@ class BulkSerializer(serializers.Serializer):
     action = serializers.ChoiceField(choices=["approve", "reject"])
     ids = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=BULK_LIMIT)
     reason = serializers.CharField(max_length=500)
+    cohort_course_id = serializers.UUIDField(required=False, allow_null=True)
 
 
 class RegistrationBulkView(APIView):
@@ -595,7 +610,7 @@ class RegistrationBulkView(APIView):
             try:
                 # Each sign-up on its own: one that fails leaves the others as decided.
                 with transaction.atomic():
-                    self._decide(request.user, req, approve, data["reason"], row)
+                    self._decide(request.user, req, approve, data, row)
             except services.RegistrationFailure as exc:
                 row.update(ok=False, message=exc.message)
             if approve and row["ok"]:  # same invite as approving one by one
@@ -605,12 +620,17 @@ class RegistrationBulkView(APIView):
         return Response({"done": done, "failed": len(results) - done, "results": results})
 
     @staticmethod
-    def _decide(actor, req, approve, reason, row):
+    def _decide(actor, req, approve, data, row):
         if approve:
-            services.create_registration(actor=actor, req=req, reason=reason)
+            services.create_registration(
+                actor=actor,
+                req=req,
+                reason=data["reason"],
+                cohort_course_id=data.get("cohort_course_id"),
+            )
             row.update(ok=True, message="Approved.")
         else:
-            services.reject_registration(actor=actor, req=req, reason=reason)
+            services.reject_registration(actor=actor, req=req, reason=data["reason"])
             row.update(ok=True, message="Rejected.")
 
 

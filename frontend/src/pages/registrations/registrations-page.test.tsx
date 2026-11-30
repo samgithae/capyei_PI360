@@ -214,4 +214,42 @@ describe('RegistrationsPage (NEW-072)', () => {
     );
     expect(await screen.findByText('2 done, 0 skipped')).toBeTruthy();
   });
+  it('places the approved youth in the chosen project course', async () => {
+    permissions = ['participants.edit'];
+    api.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith('/matches')
+          ? { matches: [] }
+          : path.endsWith('/offers')
+            ? [
+                {
+                  id: 'o1',
+                  project: 'Project One',
+                  label: 'Project One / A / Welding',
+                },
+              ]
+            : queue([reg({ status: 'verified', status_label: 'Verified' })]),
+      ),
+    );
+    post.mockResolvedValue({});
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
+    await screen.findByRole('option', { name: 'Project One / A / Welding' });
+    fireEvent.change(screen.getByLabelText('Project course'), {
+      target: { value: 'o1' },
+    });
+    fireEvent.change(screen.getByLabelText(/Reason for deciding/), {
+      target: { value: 'Checked' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Approve and create a record' }),
+    );
+    await vi.waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/registrations/r1/create', {
+        reason: 'Checked',
+        confirm_similar: false,
+        cohort_course_id: 'o1',
+      }),
+    );
+  });
 });

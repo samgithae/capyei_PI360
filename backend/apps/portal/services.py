@@ -776,7 +776,7 @@ def link_registration(*, actor, req, participant_id, reason):
 
 
 @transaction.atomic
-def create_registration(*, actor, req, reason, confirm_similar=False):
+def create_registration(*, actor, req, reason, confirm_similar=False, cohort_course_id=None):
     """Make a new youth record from the sign-up. When someone similar is already on file the
     officer must say they have looked (``confirm_similar``); otherwise it is refused."""
     _reviewable(req)
@@ -800,6 +800,11 @@ def create_registration(*, actor, req, reason, confirm_similar=False):
                 "phone": req.phone,
             },
         )  # fmt: skip
+    if cohort_course_id:  # inside the transaction: a refused placement undoes the approval
+        try:
+            participants.enrol_in_offering(actor=actor, p=p, cohort_course_id=cohort_course_id)
+        except participants.EnrolError as exc:
+            raise RegistrationFailure(str(exc), "cohort_course_id") from exc
     before = req.status
     req.status, req.participant = RegistrationRequest.APPROVED, None
     req.participant_id = p.pk
@@ -810,7 +815,8 @@ def create_registration(*, actor, req, reason, confirm_similar=False):
     audit.record(
         actor=actor, action="registration.created_new", object_type="registration",
         object_id=req.pk, before={"status": before},
-        after={"status": req.status, "participant": str(p.pk), "similar_confirmed": bool(similar)},
+        after={"status": req.status, "participant": str(p.pk), "similar_confirmed": bool(similar),
+               "cohort_course_id": str(cohort_course_id or "")},
         reason=reason,
     )  # fmt: skip
     return req
@@ -862,3 +868,7 @@ def _send_confirmed(req, participant):
         )
     except Exception:  # noqa: BLE001 - the decision stands even if the mail is down
         logging.getLogger(__name__).exception("registration confirmed e-mail failed")
+
+
+def enrolment_options() -> list[dict]:
+    return participants.enrolment_options()

@@ -254,3 +254,69 @@ def test_bulk_needs_a_reason_and_ids(steward):
         f"{URL}/bulk", {"action": "reject", "ids": [], "reason": ""}, content_type=JSON
     )
     assert r.status_code == 400
+
+
+def _offering():
+    from apps.configuration.models import (
+        Cohort,
+        CohortCourse,
+        County,
+        Course,
+        Project,
+        TrainingInstitution,
+    )
+
+    proj = Project.objects.create(code="P1", name="Project One")
+    inst = TrainingInstitution.objects.create(
+        code="I1", name="Centre", kind="vtc", county=County.objects.get(code="01")
+    )
+    cohort = Cohort.objects.create(
+        code="C1", name="Cohort A", project=proj, institution=inst, intake_year=2026, batch_no=1
+    )
+    course = Course.objects.create(code="K1", name="Welding", project=proj)
+    return CohortCourse.objects.create(cohort=cohort, course=course)
+
+
+def test_approving_can_place_the_youth_in_a_project_course(steward):
+    off = _offering()
+    signed_up()
+    req = RegistrationRequest.objects.get()
+    listed = api(steward).get(f"{URL}/offers").json()
+    assert listed == [{"id": str(off.pk), "project": "Project One",
+                       "label": "Project One / Cohort A / Welding"}]  # fmt: skip
+    r = api(steward).post(
+        f"{URL}/{req.pk}/create", {"reason": "Checked", "cohort_course_id": str(off.pk)},
+        content_type=JSON,
+    )  # fmt: skip
+    assert r.status_code == 200, r.content
+    e = Participant.objects.get().enrollments.get()
+    assert e.cohort_course_id == off.pk and e.project_id == off.cohort.project_id
+
+
+def test_a_refused_placement_undoes_the_approval(steward):
+    signed_up()
+    req = RegistrationRequest.objects.get()
+    r = api(steward).post(
+        f"{URL}/{req.pk}/create",
+        {"reason": "Checked", "cohort_course_id": "00000000-0000-0000-0000-000000000001"},
+        content_type=JSON,
+    )  # fmt: skip
+    assert r.status_code == 400
+    req.refresh_from_db()
+    assert req.status == RegistrationRequest.VERIFIED
+
+
+def test_bulk_approve_places_each_in_the_chosen_course(steward):
+    off = _offering()
+    signed_up()
+    req = RegistrationRequest.objects.get()
+    r = api(steward).post(
+        f"{URL}/bulk",
+        {
+            "action": "approve", "ids": [str(req.pk)], "reason": "Ok",
+            "cohort_course_id": str(off.pk),
+        },
+        content_type=JSON,
+    )  # fmt: skip
+    assert r.json()["done"] == 1
+    assert Participant.objects.get().enrollments.filter(cohort_course=off).exists()

@@ -1032,3 +1032,30 @@ def disability_import_apply(*, actor, key, yes_words, no_words, approved=False) 
     return disability_import.apply_mapping(
         actor=actor, key=key, yes_words=yes_words, no_words=no_words, approved=approved
     )
+
+
+class EnrolError(ValueError):
+    """The youth could not be placed in the chosen course offering."""
+
+
+def enrolment_options() -> list[dict]:
+    """Active course offerings for an officer to pick from, labelled project, cohort, course."""
+    return configuration.offering_choices()
+
+
+def enrol_in_offering(*, actor, p: Participant, cohort_course_id) -> ParticipantEnrollment:
+    """Place a youth in a course offering; project and institution follow the cohort."""
+    ids = configuration.offering_ids(cohort_course_id)
+    if ids is None:
+        raise EnrolError("That project course is not available.")
+    if p.enrollments.filter(cohort_course_id=cohort_course_id).exists():
+        raise EnrolError("This youth is already enrolled in that course.")
+    e = ParticipantEnrollment.objects.create(
+        participant=p, cohort_course_id=cohort_course_id, project_id=ids[0],
+        institution_id=ids[1], status=ParticipantEnrollment.ENROLLED,
+    )  # fmt: skip
+    audit.record(
+        actor=actor, action="participant.enrollment_added", object_type="participant",
+        object_id=p.pk, after={"cohort_course_id": str(cohort_course_id), "status": e.status},
+    )  # fmt: skip
+    return e

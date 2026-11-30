@@ -777,6 +777,23 @@ def offering_ids(pk):
     return row
 
 
+def offering_choices() -> list[dict]:
+    """Active course offerings, labelled project / cohort / course, for a picker."""
+    from .models import CohortCourse
+
+    rows = CohortCourse.objects.filter(active=True, cohort__project__active=True).select_related(
+        "cohort__project", "course"
+    )
+    return [
+        {
+            "id": str(o.pk),
+            "project": o.cohort.project.name,
+            "label": f"{o.cohort.project.name} / {o.cohort.name} / {o.course.name}",
+        }
+        for o in rows.order_by("cohort__project__name", "cohort__name", "course__name")
+    ]
+
+
 def county_exists(pk) -> bool:
     from .models import County
 

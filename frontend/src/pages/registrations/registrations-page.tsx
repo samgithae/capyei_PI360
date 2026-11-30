@@ -97,6 +97,44 @@ const INVITE_NOTE: Record<string, string> = {
 /** Approving a sign-up (NEW-046): who on file looks like this person, then link to them or
  * approve as a new youth. Both need a reason; a new youth when someone similar exists also needs
  * a tick to say you looked. */
+interface Offer {
+  id: string;
+  project: string;
+  label: string;
+}
+
+/** Optional: which project course to place the approved youth in. */
+function OfferPicker({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+}) {
+  const offers = useQuery({
+    queryKey: ['registrations', 'offers'],
+    queryFn: () => api<Offer[]>('/registrations/offers'),
+  });
+  return (
+    <label className="block space-y-1 text-sm">
+      <span className="font-medium">Project (optional)</span>
+      <select
+        aria-label="Project course"
+        className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">Do not assign a project now</option>
+        {(Array.isArray(offers.data) ? offers.data : []).map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+    </label>
+  );
+}
+
 function ApprovePanel({
   r,
   onDone,
@@ -107,6 +145,7 @@ function ApprovePanel({
   const { can } = useAuth();
   const [reason, setReason] = useState('');
   const [confirm, setConfirm] = useState(false);
+  const [offer, setOffer] = useState('');
   const [error, setError] = useState('');
   const matches = useQuery({
     queryKey: ['registrations', r.id, 'matches'],
@@ -172,10 +211,18 @@ function ApprovePanel({
         </label>
       )}
       {can('participants.edit') && (
+        <OfferPicker value={offer} onChange={setOffer} />
+      )}
+      {can('participants.edit') && (
         <Button
           size="sm"
           disabled={decide.isPending}
-          onClick={() => go('create', { confirm_similar: confirm })}
+          onClick={() =>
+            go('create', {
+              confirm_similar: confirm,
+              ...(offer && { cohort_course_id: offer }),
+            })
+          }
         >
           {r.has_draft
             ? 'Approve as a new youth'
@@ -504,12 +551,18 @@ function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }) {
   const qc = useQueryClient();
   const [reason, setReason] = useState('');
   const [results, setResults] = useState<BulkResult[]>([]);
+  const [offer, setOffer] = useState('');
   const [error, setError] = useState('');
   const run = useMutation({
     mutationFn: (action: 'approve' | 'reject') =>
       post<{ done: number; failed: number; results: BulkResult[] }>(
         '/registrations/bulk',
-        { action, ids, reason },
+        {
+          action,
+          ids,
+          reason,
+          ...(action === 'approve' && offer && { cohort_course_id: offer }),
+        },
       ),
     onSuccess: (res) => {
       setResults(res.results);
@@ -539,6 +592,9 @@ function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }) {
             value={reason}
             onChange={(e) => setReason(e.target.value)}
           />
+          {can('participants.edit') && (
+            <OfferPicker value={offer} onChange={setOffer} />
+          )}
           <div className="flex flex-wrap gap-2">
             {can('participants.edit') && (
               <Button
@@ -562,8 +618,9 @@ function BulkBar({ ids, onClear }: { ids: string[]; onClear: () => void }) {
             </Button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Approving makes each a new youth. Anyone with similar people on file
-            is skipped: open them with View and decide one by one.
+            Approving makes each a new youth, placed in the project you choose.
+            Anyone with similar people on file is skipped: open them with View
+            and decide one by one.
           </p>
         </>
       )}

@@ -8,6 +8,7 @@ urlpatterns = [
     path("registrations/verify/check", views.RegisterVerifyCheckView.as_view()),
     path("registrations/verify", views.RegisterVerifyView.as_view()),
     path("registrations", views.RegistrationListView.as_view()),
+    path("registrations/offers", views.RegistrationOffersView.as_view()),
     path("registrations/bulk", views.RegistrationBulkView.as_view()),
     path("registrations/<uuid:pk>", views.RegistrationDetailView.as_view()),
     path("registrations/<uuid:pk>/profile", views.RegistrationProfileView.as_view()),

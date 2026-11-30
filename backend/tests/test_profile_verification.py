@@ -186,3 +186,84 @@ def test_the_activity_feed_needs_view_profile_and_scope(world, make_user):
     out = make_user("outsider", "Placement officer")
     assert api(out).get(world["activity"]).status_code == 404
     assert api().get(world["activity"]).status_code in (401, 403)
+
+
+def _two_skills(w):
+    """Add a second skill so a batch has more than one entry; return both entry refs."""
+    r = w["c"].put(
+        w["profile"],
+        {
+            "skills": [
+                {"id": w["skill_id"], "skill_id": str(w["cook"].pk), "proficiency": 2},
+                {"skill_id": str(w["weld"].pk), "proficiency": 3},
+            ]
+        },
+        content_type="application/json",
+    )
+    assert r.status_code == 200, r.json()
+    return [{"kind": "skill", "id": s["id"]} for s in r.json()["skills"]]
+
+
+def bulk(w, items, **body):
+    base = {"items": items, "status": "verified", "method": "interview", "notes": "Seen"}
+    return w["c"].post(
+        w["verification"] + "/bulk", {**base, **body}, content_type="application/json"
+    )
+
+
+def test_bulk_verifies_many_entries_with_one_method_and_note(world):
+    items = _two_skills(world)
+    r = bulk(world, items)
+    assert r.status_code == 200, r.json()
+    assert all(s["verified"] for s in r.json()["skills"])
+    assert ProfileVerification.objects.filter(status="verified").count() == 2
+
+
+def test_bulk_needs_reassessment_clears_the_method(world):
+    items = _two_skills(world)
+    assert bulk(world, items).status_code == 200
+    r = bulk(world, items, status="needs_reassessment", method="interview")
+    assert r.status_code == 200
+    assert not any(s["verified"] for s in r.json()["skills"])
+
+
+def test_bulk_refuses_rejection_and_pending(world):
+    items = _two_skills(world)
+    for status in ("rejected", "pending"):
+        assert bulk(world, items, status=status, notes="x").status_code == 400
+
+
+def test_bulk_verified_needs_a_method(world):
+    items = _two_skills(world)
+    r = bulk(world, items, method="")
+    assert r.status_code == 400
+    assert not ProfileVerification.objects.filter(status="verified").exists()
+
+
+def test_bulk_is_all_or_nothing(world):
+    items = _two_skills(world)
+    bad = items + [{"kind": "skill", "id": "00000000-0000-0000-0000-000000000000"}]
+    assert bulk(world, bad).status_code == 400
+    assert not ProfileVerification.objects.filter(status="verified").exists()
+
+
+def test_bulk_limit_and_empty(world):
+    assert bulk(world, []).status_code == 400
+    many = [{"kind": "skill", "id": "00000000-0000-0000-0000-000000000000"}] * 201
+    assert bulk(world, many).status_code == 400
+
+
+def test_bulk_needs_the_edit_permission(world, make_user):
+    items = _two_skills(world)
+    role = identity.create_role(
+        actor=None, name="Read only", permissions=["participants.view_profile"], scope_mode="all"
+    )
+    reader = make_user("reader")
+    identity.assign_role(actor=None, user=reader, role=Role.objects.get(pk=role.pk))
+    viewer = api(reader)
+    r = viewer.post(
+        world["verification"] + "/bulk",
+        {"items": items, "status": "verified", "method": "interview"},
+        content_type="application/json",
+    )
+    assert r.status_code == 403

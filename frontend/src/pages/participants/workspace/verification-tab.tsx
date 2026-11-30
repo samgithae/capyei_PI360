@@ -5,6 +5,7 @@ import { BadgeCheck, ShieldAlert } from 'lucide-react';
 import { api, ApiError, post } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Textarea } from '@/components/ui/textarea';
 import { DataCard } from '@/components/data-card';
 import { FormModal } from '@/components/shared/modals';
@@ -188,10 +189,107 @@ function ReviewDialog({
   );
 }
 
+/** One method and note applied to every ticked entry; rejection stays one entry at a time. */
+function BulkBar({
+  id,
+  refs,
+  methods,
+  onDone,
+}: {
+  id: string;
+  refs: { kind: string; id: string }[];
+  methods: Opt[];
+  onDone: () => void;
+}) {
+  const qc = useQueryClient();
+  const [status, setStatus] = useState('verified');
+  const [method, setMethod] = useState('');
+  const [notes, setNotes] = useState('');
+  const save = useMutation({
+    mutationFn: () =>
+      post(`/participants/${id}/verification/bulk`, {
+        items: refs,
+        status,
+        method: status === 'verified' ? method : '',
+        notes,
+      }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['participant-profile', id] });
+      void qc.invalidateQueries({ queryKey: ['participant-activity', id] });
+      onDone();
+    },
+  });
+  const needsMethod = status === 'verified' && !method;
+  return (
+    <section
+      aria-label="Bulk verification"
+      className="sticky bottom-2 z-10 space-y-3 rounded-lg border bg-background p-4 shadow-md"
+    >
+      <p className="text-sm font-medium">
+        {refs.length} {refs.length === 1 ? 'entry' : 'entries'} selected
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <SelectField
+          label="Outcome for all selected"
+          value={status}
+          options={[
+            { id: 'verified', name: 'Verified' },
+            { id: 'needs_reassessment', name: 'Needs reassessment' },
+          ]}
+          onChange={setStatus}
+        />
+        {status === 'verified' && (
+          <SelectField
+            label="How were they checked?"
+            value={method}
+            options={methods}
+            emptyLabel="Choose a method"
+            onChange={setMethod}
+          />
+        )}
+      </div>
+      <Field
+        label="Note for all selected (staff only)"
+        hint="To reject an entry, use its own Review button so the reason is recorded against it."
+      >
+        {(fid) => (
+          <Textarea
+            id={fid}
+            rows={2}
+            maxLength={1000}
+            value={notes}
+            onChange={(e) => setNotes(e.target.value)}
+          />
+        )}
+      </Field>
+      {save.isError && (
+        <p role="alert" className="text-sm text-destructive">
+          {save.error instanceof ApiError
+            ? save.error.message
+            : 'Could not save. Try again.'}
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button
+          size="md"
+          disabled={save.isPending || needsMethod}
+          onClick={() => save.mutate()}
+        >
+          Apply to {refs.length} selected
+        </Button>
+        <Button size="md" variant="outline" onClick={onDone}>
+          Clear selection
+        </Button>
+      </div>
+    </section>
+  );
+}
+
 /** Every entry on the CV with who recorded it and where it stands with staff checks. */
 export function VerificationTab({ id }: { id: string }) {
   const { can } = useAuth();
   const [reviewing, setReviewing] = useState<Row | null>(null);
+  const [picked, setPicked] = useState<string[]>([]);
   const q = useQuery({
     queryKey: ['participant-profile', id],
     queryFn: () => api<CvProfileData>(`/participants/${id}/profile`),
@@ -203,6 +301,17 @@ export function VerificationTab({ id }: { id: string }) {
   const p = q.data;
   const canEdit = can('participants.edit');
   const counts = verificationCounts(p);
+  const groups = rowsOf(p).filter((g) => g.rows.length > 0);
+  const checkable = groups.flatMap((g) => g.rows).filter((r) => r.fact.id);
+  const refs = checkable
+    .filter((r) => picked.includes(r.fact.id as string))
+    .map((r) => ({ kind: r.kind, id: r.fact.id as string }));
+  const toggle = (rid: string, on: boolean) =>
+    setPicked((cur) =>
+      on
+        ? [...cur.filter((x) => x !== rid), rid]
+        : cur.filter((x) => x !== rid),
+    );
   if (entries(p).length === 0)
     return (
       <EmptyState
@@ -240,77 +349,107 @@ export function VerificationTab({ id }: { id: string }) {
         </div>
       </DataCard>
 
-      {rowsOf(p)
-        .filter((g) => g.rows.length > 0)
-        .map((g) => (
-          <DataCard key={g.heading} title={g.heading}>
-            <ul className="divide-y divide-border text-sm">
-              {g.rows.map((r) => {
-                const st = entryStatus(r.fact);
-                const v = r.fact.verification;
-                return (
-                  <li
-                    key={r.fact.id}
-                    className="flex flex-wrap items-start justify-between gap-3 p-4"
-                  >
-                    <div className="min-w-0 space-y-1">
-                      <p className="font-medium break-words">{r.title}</p>
-                      {r.detail && (
-                        <p className="break-words text-muted-foreground">
-                          {r.detail}
-                        </p>
+      {canEdit && checkable.length > 1 && (
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox
+            aria-label="Select all entries"
+            checked={picked.length === checkable.length}
+            onCheckedChange={(v) =>
+              setPicked(
+                v === true ? checkable.map((r) => r.fact.id as string) : [],
+              )
+            }
+          />
+          Select all entries to check them together
+        </label>
+      )}
+      {groups.map((g) => (
+        <DataCard key={g.heading} title={g.heading}>
+          <ul className="divide-y divide-border text-sm">
+            {g.rows.map((r) => {
+              const st = entryStatus(r.fact);
+              const v = r.fact.verification;
+              return (
+                <li
+                  key={r.fact.id}
+                  className="flex flex-wrap items-start justify-between gap-3 p-4"
+                >
+                  {canEdit && r.fact.id && (
+                    <Checkbox
+                      aria-label={`Select ${r.title}`}
+                      className="mt-1"
+                      checked={picked.includes(r.fact.id)}
+                      onCheckedChange={(v) =>
+                        toggle(r.fact.id as string, v === true)
+                      }
+                    />
+                  )}
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <p className="font-medium break-words">{r.title}</p>
+                    {r.detail && (
+                      <p className="break-words text-muted-foreground">
+                        {r.detail}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge
+                        variant={STATUS[st].variant}
+                        appearance="light"
+                        size="sm"
+                      >
+                        {STATUS[st].label}
+                      </Badge>
+                      {r.fact.source && (
+                        <span className="text-xs text-muted-foreground">
+                          {SOURCE[r.fact.source]}
+                        </span>
                       )}
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Badge
-                          variant={STATUS[st].variant}
-                          appearance="light"
-                          size="sm"
-                        >
-                          {STATUS[st].label}
-                        </Badge>
-                        {r.fact.source && (
-                          <span className="text-xs text-muted-foreground">
-                            {SOURCE[r.fact.source]}
-                          </span>
-                        )}
-                        {(v?.decided_by || r.fact.verified_by) && (
-                          <span className="text-xs text-muted-foreground">
-                            by {v?.decided_by || r.fact.verified_by}
-                            {shortDate(v?.decided_at ?? r.fact.verified_at)
-                              ? ` on ${shortDate(v?.decided_at ?? r.fact.verified_at)}`
-                              : ''}
-                          </span>
-                        )}
-                        {v?.method && (
-                          <span className="text-xs text-muted-foreground">
-                            Method:{' '}
-                            {p.options.verification_methods.find(
-                              (m) => m.id === v.method,
-                            )?.name ?? v.method}
-                          </span>
-                        )}
-                      </div>
-                      {v?.notes && (
-                        <p className="text-xs break-words text-muted-foreground">
-                          Note: {v.notes}
-                        </p>
+                      {(v?.decided_by || r.fact.verified_by) && (
+                        <span className="text-xs text-muted-foreground">
+                          by {v?.decided_by || r.fact.verified_by}
+                          {shortDate(v?.decided_at ?? r.fact.verified_at)
+                            ? ` on ${shortDate(v?.decided_at ?? r.fact.verified_at)}`
+                            : ''}
+                        </span>
+                      )}
+                      {v?.method && (
+                        <span className="text-xs text-muted-foreground">
+                          Method:{' '}
+                          {p.options.verification_methods.find(
+                            (m) => m.id === v.method,
+                          )?.name ?? v.method}
+                        </span>
                       )}
                     </div>
-                    {canEdit && r.fact.id && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => setReviewing(r)}
-                      >
-                        {st === 'verified' ? 'Review again' : 'Review'}
-                      </Button>
+                    {v?.notes && (
+                      <p className="text-xs break-words text-muted-foreground">
+                        Note: {v.notes}
+                      </p>
                     )}
-                  </li>
-                );
-              })}
-            </ul>
-          </DataCard>
-        ))}
+                  </div>
+                  {canEdit && r.fact.id && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setReviewing(r)}
+                    >
+                      {st === 'verified' ? 'Review again' : 'Review'}
+                    </Button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </DataCard>
+      ))}
+      {canEdit && refs.length > 0 && (
+        <BulkBar
+          id={id}
+          refs={refs}
+          methods={p.options.verification_methods}
+          onDone={() => setPicked([])}
+        />
+      )}
       {reviewing && (
         <ReviewDialog
           key={reviewing.fact.id}

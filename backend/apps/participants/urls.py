@@ -38,6 +38,7 @@ urlpatterns = [
     path("participants/profile-import-template", pv.ProfileImportTemplateView.as_view()),
     path("participants/<uuid:pk>/profile", pv.ProfileView.as_view()),
     path("participants/<uuid:pk>/profile/verify", pv.ProfileVerifyView.as_view()),
+    path("participants/<uuid:pk>/verification/bulk", pv.ProfileBulkVerificationView.as_view()),
     path("participants/<uuid:pk>/verification", pv.ProfileVerificationView.as_view()),
     path("participants/<uuid:pk>/activity", pv.ActivityView.as_view()),
     path("participants/<uuid:pk>/cv", cv.CvView.as_view()),

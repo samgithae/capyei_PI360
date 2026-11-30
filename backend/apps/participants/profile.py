@@ -607,6 +607,45 @@ def record_verification(
 ) -> dict:
     """Record the outcome of checking one entry. Only ``verified`` makes the entry count as
     verified for the matching rules; every other status clears that mark."""
+    _record_one(actor, p, kind, fact_id, status, method, notes)
+    return read(p)
+
+
+BULK_LIMIT = 200
+BULK_STATUSES = (ProfileVerification.VERIFIED, ProfileVerification.REASSESS)
+
+
+@transaction.atomic
+def bulk_verify(
+    *, actor, p: Participant, items: list[dict], status: str, method: str = "", notes: str = ""
+) -> dict:
+    """Check many entries of one youth in a go, with one method and note for the batch.
+
+    Only Verified and Needs reassessment may be set in bulk (a rejection needs its own reason, so
+    it is done one entry at a time). All or nothing: one bad entry refuses and undoes the batch."""
+    if status not in BULK_STATUSES:
+        raise ProfileError(
+            "Bulk checks can only mark entries Verified or Needs reassessment.", "status"
+        )
+    if not items:
+        raise ProfileError("Choose at least one entry.", "items")
+    if len(items) > BULK_LIMIT:
+        raise ProfileError(f"Choose at most {BULK_LIMIT} entries at a time.", "items")
+    if status == ProfileVerification.REASSESS:
+        method = ""
+    for it in items:
+        _record_one(actor, p, it["kind"], it["id"], status, method, notes)
+    audit.record(
+        actor=actor,
+        action="participant.profile_verification_bulk",
+        object_type="participant",
+        object_id=p.pk,
+        after={"count": len(items), "status": status, "method": method},
+    )
+    return read(p)
+
+
+def _record_one(actor, p: Participant, kind, fact_id, status, method, notes) -> None:
     model = KINDS.get(kind)
     if model is None:
         raise ProfileError("Unknown kind of fact.", "kind")
@@ -635,7 +674,6 @@ def record_verification(
         object_id=p.pk,
         after={"kind": kind, "id": str(obj.pk), "status": status, "method": method},
     )
-    return read(p)
 
 
 def options() -> dict:
