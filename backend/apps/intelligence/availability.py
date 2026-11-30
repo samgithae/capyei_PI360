@@ -1,6 +1,6 @@
-"""Open for opportunities (D-073 as decided: independent of employment). Open by default for
-every youth, placed or not; the youth or an officer may change it, the latest change wins and
-is audited. Matching leaves closed youth out of suggestions. Existing referrals are never
+"""Open for opportunities (D-073, revised). Open by default, but a youth who is placed in a job
+starts off closed and turns it on themselves when they want new opportunities. The youth or an
+officer may change it, the latest change wins and is audited. Matching leaves closed youth out of suggestions. Existing referrals are never
 withdrawn: closing only warns."""
 
 from datetime import timedelta
@@ -20,7 +20,7 @@ class AvailabilityError(ValueError):
 
 def effective(ids, stale_days: int | None = None) -> dict:
     """``{participant_id: {open, source, reason, set_at, stale}}``. ``source`` is
-    ``youth``, ``officer`` or ``default``."""
+    ``youth``, ``officer``, ``placement`` or ``default``."""
     ids = list(ids)
     rows = {a.participant_id: a for a in Availability.objects.filter(participant_id__in=ids)}
     cutoff = timezone.now() - timedelta(days=stale_days) if stale_days else None
@@ -87,3 +87,29 @@ def change(*, actor, participant_id, open: bool, reason: str = "", by: str) -> d
         reason=reason,
     )
     return read(participant_id)
+
+
+PLACED_REASON = "Placed in a job. The youth turns this on when they want new opportunities."
+
+
+def close_for_placement(*, actor, participant_id) -> None:
+    """Placement closes it. Already closed: leave the existing choice and its reason alone."""
+    if not effective([participant_id])[participant_id]["open"]:
+        return
+    before = effective([participant_id])[participant_id]
+    Availability.objects.update_or_create(
+        participant_id=participant_id,
+        defaults={
+            "open": False, "set_by": Availability.PLACEMENT, "set_by_user": None,
+            "reason": PLACED_REASON, "set_at": timezone.now(),
+        },
+    )  # fmt: skip
+    audit.record(
+        actor=actor,
+        action="availability.changed",
+        object_type="participant",
+        object_id=participant_id,
+        before={"open": before["open"], "source": before["source"]},
+        after={"open": False, "source": Availability.PLACEMENT},
+        reason=PLACED_REASON,
+    )

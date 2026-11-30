@@ -368,6 +368,14 @@ def record_exit_feedback(*, actor, placement, rating, comment="", assisted=True,
     )  # fmt: skip
 
 
+def close_availability_on_placement(*, placement, actor, **_):
+    """D-073 (revised): a youth who is placed stops being offered new opportunities until they
+    switch "open for opportunities" back on. Connected to ``placements.work_started``."""
+    youth = placements.youth_of(placement.enrollment_id)
+    if youth:
+        intelligence.close_for_placement(actor=actor, participant_id=youth)
+
+
 def share_exit_rating(*, actor, feedback, **_):
     """Pass the 1-5 rating (never the comment) to the employer's indicators and alert check.
     Connected to ``placements.exit_feedback_recorded``, so staff and youth entries both count."""

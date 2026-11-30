@@ -197,15 +197,16 @@ class SupportReview(models.Model):
 
 class Availability(models.Model):
     """Whether a youth is open for opportunities (D-073). Only an explicit choice is stored. A
-    youth with no row follows the default: open, whatever their employment. The latest change wins
-    and says who made it and why. It never expires; old choices are reported instead."""
+    youth with no row follows the default: open. Being placed in a job closes it (source
+    "placement"); the youth turns it back on themselves. The latest change wins and says who made
+    it and why. It never expires; old choices are reported instead."""
 
-    YOUTH, OFFICER = "youth", "officer"
-    SOURCES = [(YOUTH, "The youth"), (OFFICER, "An officer")]
+    YOUTH, OFFICER, PLACEMENT = "youth", "officer", "placement"
+    SOURCES = [(YOUTH, "The youth"), (OFFICER, "An officer"), (PLACEMENT, "Placed in a job")]
 
     participant_id = models.UUIDField(primary_key=True)  # by id: Participants owns the youth
     open = models.BooleanField()
-    set_by = models.CharField(max_length=7, choices=SOURCES)
+    set_by = models.CharField(max_length=9, choices=SOURCES)
     set_by_user = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )

@@ -15,7 +15,7 @@ Where an answer differs from a recommendation in §3, **the answer wins**. §3 i
 
 Answers that **reverse** a recommendation in §3:
 - **D-070:** rename in the database and API too, not only on screens.
-- **D-073:** employment never closes Open for Opportunities. Never-placed youth default to Open.
+- **D-073 (revised 2026-11-30):** never-placed youth default to Open. A youth who is placed in a running job starts Off and turns it on themselves (a switch); ending the job does not reopen it. Officers can still change it, with a reason.
 - **D-075:** only Administrators and Placement officers record assessments. Trainers, Assessors and Project officers do not.
 - **D-077:** decided 30 Nov 2026: employers see no aggregate in the pilot (A6, replaces the earlier 'with safeguards' answer).
 - **D-078:** the review outcomes are Monitor or Ignore only.

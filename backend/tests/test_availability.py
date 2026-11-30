@@ -19,13 +19,46 @@ def url(youth):
     return f"/api/v1/participants/{youth.pk}/availability"
 
 
-def test_open_by_default_and_employment_never_closes_it(officer, youth, enrollment):
+def test_open_by_default_and_placement_turns_it_off(officer, youth, enrollment):
     staff = client_for(officer)
     assert staff.get(url(youth)).json()["open"] is True
     assert staff.get(url(youth)).json()["source"] == "default"
     place(staff, youth)
     body = staff.get(url(youth)).json()
-    assert body["open"] is True and body["source"] == "default"
+    assert body["open"] is False and body["source"] == "placement"
+    ev = AuditEvent.objects.filter(action="availability.changed").latest("pk")
+    assert ev.object_id == str(youth.pk) and ev.after["source"] == "placement"
+
+
+def test_the_youth_turns_it_on_after_placement_and_it_stays_on(me, officer, youth, enrollment):
+    staff = client_for(officer)
+    place(staff, youth)
+    assert me.get("/api/v1/youth/availability").json()["open"] is False
+    r = me.put("/api/v1/youth/availability", {"open": True}, content_type=JSON)
+    assert r.json()["open"] is True and r.json()["source"] == "youth"
+    assert staff.get(url(youth)).json()["open"] is True
+
+
+def test_a_job_that_already_ended_does_not_close_it(officer, youth, enrollment):
+    staff = client_for(officer)
+    r = place(staff, youth, end_date="2026-06-01")
+    assert r.status_code == 201
+    assert staff.get(url(youth)).json()["source"] == "default"
+
+
+def test_changing_employer_keeps_a_choice_the_youth_made(me, officer, youth, enrollment):
+    staff = client_for(officer)
+    first = place(staff, youth).json()
+    me.put("/api/v1/youth/availability", {"open": True}, content_type=JSON)
+    r = staff.post(
+        f"/api/v1/placements/{first['id']}/change-employer",
+        {"end_date": "2026-05-01", "start_date": "2026-05-02", "pathway": "wage",
+         "employer_name_source": "Beta Ltd"},
+        content_type=JSON,
+    )  # fmt: skip
+    assert r.status_code == 201, r.content
+    # the new job is a fresh placement, so it closes the youth's choice again
+    assert staff.get(url(youth)).json()["open"] is False
 
 
 def test_an_officer_must_say_why_and_it_is_audited(officer, youth):

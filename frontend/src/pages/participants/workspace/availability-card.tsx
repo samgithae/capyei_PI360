@@ -4,15 +4,15 @@ import { errorText } from '@/pages/cases/case-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { FormModal } from '@/components/shared/modals';
 
 export interface Availability {
   open: boolean;
-  source: 'default' | 'youth' | 'officer';
+  source: 'default' | 'youth' | 'officer' | 'placement';
   reason: string;
   set_at: string | null;
   stale: boolean;
@@ -23,6 +23,8 @@ export interface Availability {
 export function sourceText(a: Availability) {
   if (a.source === 'youth') return 'chosen by the youth';
   if (a.source === 'officer') return 'set by an officer';
+  if (a.source === 'placement')
+    return 'switched off when placed; the youth turns it on';
   return 'open unless the youth or an officer closes it';
 }
 
@@ -82,18 +84,21 @@ export function AvailabilityCard({ participantId }: { participantId: string }) {
             referrals are not changed.
           </p>
         )}
-        {can('participants.edit') && (
-          <Button
-            variant="outline"
-            onClick={() => {
+        <div className="flex items-center gap-2">
+          <Switch
+            id="availability-toggle"
+            checked={a.open}
+            disabled={!can('participants.edit')}
+            onCheckedChange={() => {
               setReason('');
               setError('');
               setOpen(true);
             }}
-          >
-            {a.open ? 'Close for opportunities' : 'Open for opportunities'}
-          </Button>
-        )}
+          />
+          <Label htmlFor="availability-toggle">
+            Open for opportunities: {a.open ? 'On' : 'Off'}
+          </Label>
+        </div>
         <FormModal
           open={open}
           onOpenChange={setOpen}

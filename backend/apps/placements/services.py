@@ -409,6 +409,8 @@ def record_manual(
         **business,
     )  # fmt: skip
     _followups.generate_for(p, actor=actor)  # FR-25: the check-ins start with the placement
+    if p.end_date is None:
+        work_started.send(sender=Placement, placement=p, actor=actor)
     return p
 
 
@@ -824,6 +826,10 @@ def with_exit_feedback(placement_ids) -> set:
         )
     )
 
+
+# Sent when a job that is still running is recorded, so coordinators can react (for instance
+# closing "open for opportunities") without placements knowing them.
+work_started = Signal()
 
 # Sent after exit feedback is saved, so coordinators can react without placements knowing them.
 exit_feedback_recorded = Signal()

@@ -954,6 +954,13 @@ def open_for_opportunities(participant_ids) -> set:
     return {pid for pid, v in availability.effective(participant_ids).items() if v["open"]}
 
 
+def close_for_placement(*, actor, participant_id) -> None:
+    """A youth who has just been placed starts off not open for opportunities (D-073, revised)."""
+    from . import availability
+
+    availability.close_for_placement(actor=actor, participant_id=participant_id)
+
+
 def stale_availability(participant_ids) -> set:
     """Youth whose Open choice has not been changed for ``availability.stale_days`` days."""
     from . import availability

@@ -23,3 +23,10 @@ class CaseworkConfig(AppConfig):
         placements.exit_feedback_recorded.connect(
             services.share_exit_rating, dispatch_uid="casework.share_exit_rating"
         )
+
+        # D-073 (revised): once a youth is placed, "open for opportunities" starts off; the youth
+        # turns it back on themselves.
+        placements.work_started.connect(
+            services.close_availability_on_placement,
+            dispatch_uid="casework.close_availability_on_placement",
+        )
