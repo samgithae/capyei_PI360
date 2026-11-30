@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from apps.audit import services as audit
 
+from . import staff_notice
 from .models import Participant, ReviewEvent
 
 SELF_REGISTRATION, SELF_EDIT, IMPORT_CHANGE, OFFICER, JOB_CHANGE = (
@@ -29,6 +30,12 @@ REASONS = {
     OFFICER: "Flagged by an officer",
     JOB_CHANGE: "Told us they changed jobs",
     "unverified_contact": "E-mail address not verified",
+}
+NOTICE = {  # what the staff bell says; an officer's own flag is not announced to them
+    SELF_REGISTRATION: "signed up and was linked to a record",
+    SELF_EDIT: "changed their own details",
+    IMPORT_CHANGE: "was changed by an import and needs a look",
+    JOB_CHANGE: "told us they changed jobs",
 }
 SELF_EDIT_KEYS = {"given_name", "family_name", "other_names", "gender", "date_of_birth",
                   "full_name_source", "origin_county_id"}  # fmt: skip
@@ -62,6 +69,10 @@ def flag(*, p: Participant, reason: str, actor=None, note: str = "") -> None:
         object_id=p.pk,
         after={"reason": reason},  # never the note: it is free text
     )
+    what = NOTICE.get(reason)
+    if what:
+        permission = "placements.edit" if reason == JOB_CHANGE else "participants.edit"
+        staff_notice.tell(p, "review", what, permission)
 
 
 JOB_CHANGE_NOTE_MAX = 500
@@ -108,6 +119,7 @@ def mark_reviewed(*, actor, participants, note: str = "") -> int:
             after={"state": Participant.REVIEW_DONE},
         )  # fmt: skip
         n += 1
+    staff_notice.clear([p.pk for p in participants], ["review"])
     return n
 
 

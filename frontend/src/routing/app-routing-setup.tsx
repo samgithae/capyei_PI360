@@ -40,6 +40,7 @@ import { ImportNewPage } from '@/pages/imports/import-new-page';
 import { ImportsPage } from '@/pages/imports/imports-page';
 import { PromoteExtraPage } from '@/pages/imports/promote-extra-page';
 import { LoginPage } from '@/pages/login-page';
+import { NotificationsPage } from '@/pages/notifications/notifications-page';
 import { OpportunitiesPage } from '@/pages/opportunities/opportunities-page';
 import { OpportunityPage } from '@/pages/opportunities/opportunity-page';
 import { OverviewPage } from '@/pages/overview-page';
@@ -98,6 +99,7 @@ export function AppRoutingSetup() {
         <Route element={<Layout1 />}>
           <Route path="/" element={<Home />} />
           <Route path="/account" element={<AccountPage />} />
+          <Route path="/notifications" element={<NotificationsPage />} />
           <Route path="/help" element={<HelpPage />} />
           <Route path="/help/:slug" element={<GuidePage />} />
           <Route

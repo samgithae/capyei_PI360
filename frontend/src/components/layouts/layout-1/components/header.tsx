@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
+import { NotificationBell } from '@/pages/notifications/notification-bell';
 import { LogOut, Menu, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { generalSettings } from '@/config/general.config';
@@ -51,7 +52,7 @@ function Brand({ full = false }: { full?: boolean }) {
   );
 }
 
-// The kit's search, notifications, chat, apps and user menus are not shipped
+// The kit's search, chat and apps menus are not shipped
 // in v9.5.0 and are not in the PI 360 design. The user menu arrives with the
 // auth adapter (T-143).
 export function Header() {
@@ -110,6 +111,10 @@ export function Header() {
         </div>
 
         <div className="ms-auto flex items-center gap-3 text-sm">
+          {me?.authenticated &&
+            !me.permissions?.includes('youth.self_service') && (
+              <NotificationBell />
+            )}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="gap-2 px-2 max-sm:min-w-11">

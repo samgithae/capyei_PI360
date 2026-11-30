@@ -19,7 +19,7 @@ from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
-from apps.api import access, tunables
+from apps.api import access, notify, tunables
 from apps.api import email as email_service
 from apps.audit import services as audit
 from apps.identity import services as identity
@@ -387,6 +387,9 @@ def exit_feedback(*, user, placement_id, rating, comment="") -> dict:
         )
     except placements.PlacementError as exc:
         raise PortalError("exit_feedback", str(exc)) from exc
+    participants.tell_staff(
+        account.participant, "exit_rating", "rated a job they left", "placements.view", once=False
+    )
     return placement(user=user)
 
 
@@ -495,6 +498,7 @@ def reject_registration(*, actor, req, reason):
         actor=actor, action="registration.rejected", object_type="registration",
         object_id=req.pk, before={"status": before}, after={"status": req.status}, reason=reason,
     )  # fmt: skip
+    notify.resolve(f"registration:{req.pk}")
     draft = req.participant
     if draft is not None and participants.is_signup_pending(draft):
         participants.discard_signup(actor=actor, p=draft, reason=reason)
@@ -698,6 +702,10 @@ def submit_for_review(*, user) -> dict:
         object_id=req.pk, before={"status": RegistrationRequest.VERIFIED},
         after={"status": req.status},
     )  # fmt: skip
+    notify.notify(
+        "registration", title=f"{req.given_name} {req.family_name} submitted a sign-up for review",
+        link="/registrations", permission="participants.invite", group_key=f"registration:{req.pk}",
+    )  # fmt: skip
     return read(user)
 
 
@@ -759,6 +767,7 @@ def link_registration(*, actor, req, participant_id, reason):
                 f"This sign-up cannot be joined to that record yet: {exc}", "participant_id"
             ) from exc
     before = req.status
+    notify.resolve(f"registration:{req.pk}")
     req.status, req.participant_id = RegistrationRequest.LINKED, participant_id
     req.reviewed_by, req.reviewed_at, req.decision_reason = actor, timezone.now(), reason.strip()
     req.save(
@@ -807,6 +816,7 @@ def create_registration(*, actor, req, reason, confirm_similar=False, cohort_cou
         except participants.EnrolError as exc:
             raise RegistrationFailure(str(exc), "cohort_course_id") from exc
     before = req.status
+    notify.resolve(f"registration:{req.pk}")
     req.status, req.participant = RegistrationRequest.APPROVED, None
     req.participant_id = p.pk
     req.reviewed_by, req.reviewed_at, req.decision_reason = actor, timezone.now(), reason.strip()

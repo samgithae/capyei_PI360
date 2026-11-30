@@ -61,6 +61,7 @@ INSTALLED_APPS = [
     "apps.intelligence",
     "apps.imports",
     "apps.retention",
+    "apps.notifications",
     "apps.dataquality",
     "apps.reporting",
 ]

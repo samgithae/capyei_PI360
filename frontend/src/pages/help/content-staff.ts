@@ -22,6 +22,25 @@ export const STAFF_GUIDES: Guide[] = [
     updated: '2026-11',
   },
   {
+    slug: 'staff-notifications',
+    title: 'The bell: what needs you',
+    summary:
+      'See new sign-ups, job changes and other things that need a person.',
+    group: 'Getting started',
+    needs: ['participants.view'],
+    to: { path: '/notifications', label: 'Open notifications' },
+    steps: [
+      'The bell at the top right shows how many items are unread, for example 3.',
+      'Choose the bell to see the latest items. Choose one to open the youth or the queue it is about. It is then marked read.',
+      'Mark all read clears the count. See all notifications shows the full list for the last 30 days.',
+      'You are told about youth in your own projects only. Administrators are told about everything.',
+      'An item clears itself when the work is done, for example when a flagged youth is marked reviewed or a sign-up is decided.',
+    ],
+    why: 'A notice names the youth and says what happened. Notes, comments and contact details are never shown in it; open the record to see them.',
+    related: ['how-it-works'],
+    updated: '2026-11',
+  },
+  {
     slug: 'data-retention',
     title: 'Set how long data is kept',
     summary:

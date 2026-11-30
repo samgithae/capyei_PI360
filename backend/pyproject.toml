@@ -55,6 +55,13 @@ forbidden_modules = ["apps.identity", "apps.participants", "apps.employers", "ap
 allow_indirect_imports = true
 
 [[tool.importlinter.contracts]]
+name = "Notifications imports no domain module (fed through apps.api.notify)"
+type = "forbidden"
+source_modules = ["apps.notifications"]
+forbidden_modules = ["apps.identity", "apps.participants", "apps.employers", "apps.referrals", "apps.placements", "apps.intelligence", "apps.imports", "apps.dataquality", "apps.reporting", "apps.audit", "apps.configuration", "apps.platform", "apps.portal", "config"]
+allow_indirect_imports = true
+
+[[tool.importlinter.contracts]]
 name = "CMP-03 Identity & access imports only its documented dependencies"
 type = "forbidden"
 source_modules = ["apps.identity"]

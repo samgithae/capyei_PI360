@@ -11,6 +11,7 @@ urlpatterns = [
     path("", include("apps.configuration.urls")),
     path("", include("apps.imports.urls")),
     path("", include("apps.retention.urls")),
+    path("", include("apps.notifications.urls")),
     path("", include("apps.participants.urls")),
     path("", include("apps.portal.urls")),
     path("", include("apps.employer_portal.urls")),

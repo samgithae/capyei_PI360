@@ -26,6 +26,8 @@ class AccessBackend(Protocol):
 
     def scope_values(self, user, kind: str) -> list | None: ...
 
+    def holders(self, code: str, project_id=None) -> list: ...
+
 
 _backend: AccessBackend | None = None
 
@@ -80,6 +82,15 @@ def scope_values(user, kind: str) -> list | None:
     if _backend is None or not getattr(user, "is_authenticated", False):
         return []
     return _backend.scope_values(user, kind)
+
+
+def holders(code: str, project_id=None) -> list:
+    """Active staff who hold a permission, for notifications. With a project, only people whose
+    scope covers it: an all-scope role (the Administrator always) or an assignment to that project.
+    Someone scoped only by cohort or region, with no project, is not matched."""
+    if _backend is None:
+        return []
+    return _backend.holders(code, project_id)
 
 
 class HasPermission(BasePermission):

@@ -91,3 +91,25 @@ class IdentityAccess:
         return list(
             ScopeAssignment.objects.filter(user=user, kind=kind).values_list("value", flat=True)
         )
+
+    def holders(self, code: str, project_id=None) -> list:
+        from django.contrib.auth import get_user_model
+
+        roles = [
+            r
+            for r in Role.objects.filter(active=True)
+            if code in r.permissions or r.name == ADMIN_ROLE
+        ]
+        user_q = Q(is_superuser=True) | Q(permission_grants__permission=code)
+        user_q |= Q(role_assignments__role__in=roles)
+        out = []
+        for user in get_user_model().objects.filter(user_q, is_active=True).distinct():
+            if code not in _state(user)["perms"]:
+                continue
+            if project_id is None or _state(user)["all_scope"]:
+                out.append(user)
+            elif ScopeAssignment.objects.filter(
+                user=user, kind="project", value=str(project_id)
+            ).exists():
+                out.append(user)
+        return out

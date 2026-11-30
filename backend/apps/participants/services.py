@@ -12,7 +12,7 @@ from django.db import transaction
 from apps.audit import services as audit
 from apps.configuration import services as configuration
 
-from . import corrections, review_flag
+from . import corrections, review_flag, staff_notice
 from . import cv as _cv
 from . import cv_pdf as _cv_pdf
 from . import photo as _photo
@@ -1022,6 +1022,7 @@ mark_reviewed = review_flag.mark_reviewed
 officer_flag = review_flag.officer_flag
 report_job_change = review_flag.job_change_report
 ReviewError = review_flag.ReviewError
+tell_staff = staff_notice.tell
 from .disability import FLAG as DISABILITY_FLAG  # noqa: E402,F401
 
 
