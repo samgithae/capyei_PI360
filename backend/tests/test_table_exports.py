@@ -72,7 +72,7 @@ def test_export_is_exactly_the_filtered_table(people):
     rows = parse(resp)
     head = rows[0]
     # With no choice made, the file holds every field, starting with the ones the table shows.
-    assert head[:2] == ["Name", "Given name"] and {"Gender", "Age", "Project", "Cohort"} <= set(
+    assert head[:2] == ["Name", "First name"] and {"Gender", "Age", "Project", "Cohort"} <= set(
         head
     )
     col = head.index
