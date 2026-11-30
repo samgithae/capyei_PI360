@@ -68,7 +68,7 @@ export function ExitFeedbackForm({ placementId }: { placementId: string }) {
           onChange={(e) => setComment(e.target.value)}
         />
         <p className="text-xs text-muted-foreground">
-          Your comment is kept private to the programme team.
+          Your comment is kept private to the CAP-YEI team.
         </p>
       </div>
       {error && (

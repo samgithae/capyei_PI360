@@ -117,7 +117,7 @@ export function RegisterPage() {
           {field('email', 'E-mail', 'email')}
           {field('phone', 'Phone (optional)', 'tel')}
           <div className={grid}>
-            {field('programme_code', 'Programme (optional)')}
+            {field('programme_code', 'Project (optional)')}
             {field('enrollment_no', 'Enrolment number (optional)')}
           </div>
           <label className="flex items-start gap-2 rounded-md bg-muted/50 p-3 text-sm">
