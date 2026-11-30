@@ -283,7 +283,7 @@ function ViewDialog({
     ],
     ['Phone', r.phone],
     [
-      'Programme / number',
+      'Project / number',
       [r.programme_code, r.enrollment_no].filter(Boolean).join(' / '),
     ],
     ['Status', STATUS_LABEL[r.status] ?? r.status_label],
@@ -736,7 +736,7 @@ export function RegistrationsPage() {
                   <TableHead>Name</TableHead>
                   <TableHead>Date of birth</TableHead>
                   <TableHead>Contact</TableHead>
-                  <TableHead>Programme / number</TableHead>
+                  <TableHead>Project / number</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead />
                 </TableRow>
