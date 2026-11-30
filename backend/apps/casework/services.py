@@ -368,6 +368,18 @@ def record_exit_feedback(*, actor, placement, rating, comment="", assisted=True,
     )  # fmt: skip
 
 
+def share_exit_rating(*, actor, feedback, **_):
+    """Pass the 1-5 rating (never the comment) to the employer's indicators and alert check.
+    Connected to ``placements.exit_feedback_recorded``, so staff and youth entries both count."""
+    employers.add_exit_rating(
+        actor=actor,
+        employer_id=placements.employer_id_of(feedback.placement_id),
+        placement_id=feedback.placement_id,
+        rating=feedback.rating,
+        given_on=feedback.given_on,
+    )
+
+
 def _exit_feedback(user, placement_id):
     fb = placements.exit_feedback_of(placement_id)
     if fb is None:

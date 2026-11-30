@@ -281,6 +281,30 @@ def add_feedback(*, actor, employer, data):
     return row
 
 
+def add_exit_rating(*, actor, employer_id, placement_id, rating, given_on):
+    """The youth's exit rating of a job counts as one piece of youth feedback about that employer
+    (D-079: exit feedback feeds employer indicators). One per placement; it carries the rating
+    only, never the comment, so the employer view cannot trace it to the youth."""
+    existing = EmployerFeedback.objects.filter(
+        placement_id=placement_id, source=EmployerFeedback.EXIT_FORM
+    )
+    if employer_id is None or existing.exists():
+        return None
+    return add_feedback(
+        actor=actor,
+        employer=Employer.objects.get(pk=employer_id),
+        data={
+            "party": EmployerFeedback.YOUTH,
+            "source": EmployerFeedback.EXIT_FORM,
+            "rating": rating,
+            "given_on": min(given_on, timezone.localdate()),
+            "placement_id": placement_id,
+            "kind": EmployerFeedback.PLACEMENT,
+            "channel": "exit feedback",
+        },
+    )
+
+
 def _clean_scores(scores: dict) -> list:
     """``{criterion code: score}`` to ``[(criterion, score)]``. An unknown or switched-off
     criterion, or a score outside 1 to 5, is refused."""

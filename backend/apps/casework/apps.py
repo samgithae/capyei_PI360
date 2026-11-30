@@ -14,3 +14,12 @@ class CaseworkConfig(AppConfig):
         from . import merge_checks
 
         participants.add_check(merge_checks.check)
+
+        from apps.placements import services as placements
+
+        from . import services
+
+        # D-079: an exit rating, from staff or the youth, counts as youth feedback on the employer.
+        placements.exit_feedback_recorded.connect(
+            services.share_exit_rating, dispatch_uid="casework.share_exit_rating"
+        )

@@ -12,6 +12,7 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import F, Q
+from django.dispatch import Signal
 from django.utils import timezone
 
 from apps.audit import services as audit
@@ -824,6 +825,15 @@ def with_exit_feedback(placement_ids) -> set:
     )
 
 
+# Sent after exit feedback is saved, so coordinators can react without placements knowing them.
+exit_feedback_recorded = Signal()
+
+
+def employer_id_of(placement_id):
+    """The linked employer's id, or None while the business is not linked yet."""
+    return Placement.objects.filter(pk=placement_id).values_list("employer_id", flat=True).first()
+
+
 def exit_feedback_of(placement_id):
     return ExitFeedback.objects.filter(placement_id=placement_id).first()
 
@@ -855,4 +865,5 @@ def record_exit_feedback(
         after={"rating": rating, "assisted": assisted, "confidential": confidential,
                "has_comment": bool(comment)},
     )  # fmt: skip
+    exit_feedback_recorded.send(sender=ExitFeedback, feedback=fb, actor=actor)
     return fb

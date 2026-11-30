@@ -132,7 +132,7 @@ class ContactSerializer(serializers.Serializer):
 
 class FeedbackSerializer(serializers.Serializer):
     party = serializers.ChoiceField(choices=EmployerFeedback.PARTIES)
-    source = serializers.ChoiceField(choices=EmployerFeedback.SOURCES)
+    source = serializers.ChoiceField(choices=EmployerFeedback.OFFICER_SOURCES)
     rating = serializers.IntegerField(min_value=1, max_value=services.MAX_RATING)
     note = serializers.CharField(max_length=1000, required=False, allow_blank=True, default="")
     given_on = serializers.DateField()

@@ -49,12 +49,25 @@ def test_history_lists_running_first_with_feedback_state(me, officer, youth):
 def test_exit_feedback_once_for_an_ended_placement(me, officer, youth):
     staff = client_for(officer)
     pid = ended(staff, youth)
+    from apps.employers.models import Employer
+    from apps.placements.models import Placement
+
+    Placement.objects.filter(pk=pid).update(employer=Employer.objects.create(name="Acme Ltd"))
     r = me.post(f"{P}/{pid}/exit-feedback", {"rating": 2, "comment": COMMENT}, content_type=JSON)
     assert r.status_code == 201, r.content
     row = r.json()["placements"][0]
     assert row["exit_feedback"]["rating"] == 2 and row["can_give_feedback"] is False
     fb = ExitFeedback.objects.get()
     assert fb.assisted is False and fb.confidential is True
+    from apps.employers.models import EmployerFeedback
+
+    shared = EmployerFeedback.objects.get(placement_id=fb.placement_id)  # counts for the employer
+    assert (shared.party, shared.source, shared.rating, shared.note) == (
+        "youth",
+        "exit_form",
+        2,
+        "",
+    )
     again = me.post(f"{P}/{pid}/exit-feedback", {"rating": 5}, content_type=JSON)
     assert again.status_code == 400
     assert ExitFeedback.objects.count() == 1

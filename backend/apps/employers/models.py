@@ -93,7 +93,16 @@ class EmployerFeedback(models.Model):
     EMPLOYER, YOUTH = "employer", "youth"
     PARTIES = [(EMPLOYER, "The employer"), (YOUTH, "A young person placed there")]
     CALL, VISIT, EMAIL, MEETING = "call", "visit", "email", "meeting"
-    SOURCES = [(CALL, "Phone call"), (VISIT, "Visit"), (EMAIL, "E-mail"), (MEETING, "Meeting")]
+    # The exit form is not an officer's choice: the system writes it when exit feedback is given.
+    EXIT_FORM = "exit_form"
+    SOURCES = [
+        (CALL, "Phone call"),
+        (VISIT, "Visit"),
+        (EMAIL, "E-mail"),
+        (MEETING, "Meeting"),
+        (EXIT_FORM, "Exit feedback form"),
+    ]
+    OFFICER_SOURCES = SOURCES[:4]
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     employer = models.ForeignKey(Employer, on_delete=models.CASCADE, related_name="feedback")
