@@ -643,6 +643,25 @@ def create_participant(*, actor, data: dict) -> Participant:
         SourceIdentifier.objects.create(
             participant=p, source=data["source_name"].strip(), identifier=sid.strip()
         )
+    if data.get("disability"):
+        # Same rules as the edit page: switch on and permission held, answer never logged.
+        from apps.api.access import has_permission
+
+        from . import disability as _disability
+
+        if not configuration.is_enabled(_disability.FLAG, actor) or not has_permission(
+            actor, _disability.PERMISSION
+        ):
+            raise CreateError("disability", "You may not record a disability answer.")
+        try:
+            _disability.write(
+                actor=actor,
+                p=p,
+                answer=data["disability"],
+                description=data.get("disability_description", ""),
+            )
+        except _disability.DisabilityError as exc:
+            raise CreateError(exc.field, str(exc)) from exc
     capability = data.get("capability")
     if capability:
         try:
@@ -898,6 +917,7 @@ mark_reviewed = review_flag.mark_reviewed
 officer_flag = review_flag.officer_flag
 report_job_change = review_flag.job_change_report
 ReviewError = review_flag.ReviewError
+from .disability import FLAG as DISABILITY_FLAG  # noqa: E402,F401
 
 
 def disability_report_values(user, ids) -> dict | None:
@@ -906,6 +926,17 @@ def disability_report_values(user, ids) -> dict | None:
     from . import disability
 
     return disability.report_values(user=user, ids=ids)
+
+
+def disability_self(*, actor, p, answer=None, description="") -> dict:
+    """A youth reading (``answer`` None) or giving their own disability answer from the portal.
+    The caller (the portal) has already checked the flag and that ``p`` is the youth's own
+    record. Same audit events as the staff route; the answer is never in them."""
+    from . import disability
+
+    if answer is None:
+        return disability.read(actor=actor, p=p)
+    return disability.write(actor=actor, p=p, answer=answer, description=description, source="self")
 
 
 def disability_import_report() -> list[dict]:

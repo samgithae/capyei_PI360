@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAPYEI PI360: functional test checklist</title>
+<style>
+:root{--bg:#fafaf7;--fg:#1d2320;--mut:#5f6b64;--line:#dcdfd8;--card:#fff;--ok:#17653a;--okbg:#e3f3e9;--part:#8a5a00;--partbg:#fdf0d5;--no:#8c2a2a;--nobg:#f9e2e2}
+@media(prefers-color-scheme:dark){:root{--bg:#161a18;--fg:#e8ece9;--mut:#9aa6a0;--line:#2e3632;--card:#1e2421;--ok:#7fd6a0;--okbg:#1c3a2a;--part:#f0c36b;--partbg:#3b2f12;--no:#f0a0a0;--nobg:#3d1f1f}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:1020px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:1.5rem;margin:.2rem 0}h2{font-size:1.2rem;margin:2rem 0 .5rem}h3{font-size:1rem;margin:1.4rem 0 .3rem}
+.mut{color:var(--mut);font-size:.9rem}
+.bar{position:sticky;top:0;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 0;z-index:5}
+.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:6px}.prog i{display:block;height:100%;background:var(--ok);width:0}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);font-size:.9rem}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--bg)}
+tr.sec td{background:var(--bg);font-weight:700}
+.tag{display:inline-block;padding:2px 9px;border-radius:12px;font-size:.78rem;font-weight:600;white-space:nowrap}
+.done{background:var(--okbg);color:var(--ok)}.part{background:var(--partbg);color:var(--part)}.no{background:var(--nobg);color:var(--no)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px;margin:8px 0}
+.t{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}.t:last-child{border:0}
+.t input,td input{width:20px;height:20px;flex:none}.t input{margin-top:3px}.t label{cursor:pointer}.t input:checked+label{color:var(--mut);text-decoration:line-through}
+.exp{display:block;color:var(--mut);font-size:.86rem}
+button{font:inherit;padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:6px;cursor:pointer}
+code{background:var(--bg);border:1px solid var(--line);padding:0 4px;border-radius:4px;font-size:.88em}
+.later{color:var(--mut);font-style:italic}
+</style>
+</head>
+<body>
+<main>
+<h1>CAPYEI PI360: consolidated functional test checklist</h1>
+<p class="mut">Status as of 30 Nov 2026. The status is what is built, not what is tested; your ticks are the test result. Section 1 has a step-by-step walkthrough. The other sections get theirs when we reach them.</p>
+<div class="bar"><strong id="count">0 of 0 ticked</strong> <button id="reset" type="button">Clear all ticks</button>
+<div class="prog"><i id="pbar"></i></div></div>
+
+<h2>Checklist</h2>
+<table>
+<thead><tr><th>No.</th><th>Feature to test</th><th>Status</th><th>Built / gaps</th><th>Tested</th></tr></thead>
+<tbody id="rows"></tbody>
+</table>
+
+<h2>Start the app</h2>
+<p class="mut">Ask me to start it. Docker, the Postgres dev database and migrations are handled for you. Then open <code>http://localhost:5174</code> and sign in with your own accounts. The disability and self-registration features are switched off by default; the steps below say when to turn them on.</p>
+
+<h2>Walkthrough: 1. Youth Profile and Registration</h2>
+<div id="walk"></div>
+</main>
+<script>
+var ITEMS=[
+["1. Youth Profile and Registration"],
+[1,"Disability Information","Add disability field after Gender, Yes/No, description or accommodation needs, youth can view and update, restricted access, import historical data.","part","Built: add-youth question and edit card, youth self view and update in the portal, Administration switch, access log, report. Import is a command, held until D-089/D-090. The switch is off and no default role holds the permission, so testers turn both on first."],
+[2,"Salary Information","Capture exact salary and salary bands during employment follow-ups.","done","Built in follow-ups."],
+[3,"Youth Self-Registration","Register without invitations, accept Privacy Policy and Terms, activate without officer approval, keep rejected applications until an administrator deletes them.","part","Email only (no SMS). Feature flag off by default. Status endpoint gap. Rejected-retention to confirm."],
+[4,"Self-Registration Queue","Queue for unassigned youth, review by authorised admins and all-project officers, show registration and review status, assign youth to projects.","part","Queue and review built. Some gaps listed under item 3."],
+[5,"Youth Verification and Review","Mandatory email/phone verification after the pilot, flag new registrations, profile and import changes for review, mark Reviewed with notes and history.","part","Review flag, notes and bulk profile verification built. Mandatory verification after the pilot is not built."],
+["2. Projects and Training"],
+[6,"Project Management","Rename Programme to Project everywhere.","done","Done 23 Nov."],
+[7,"Shared Courses and Cohorts","One shared catalogue, courses across projects, keep cohort labels, capture Training Centre, Intake Year, Batch, Phase, Year of Study, keep courses 001 to 007.","part","Course independence step 1 only. Global uniqueness and shared reads not done; one clash (SYN-HOSP) awaits steward review."],
+[8,"Bulk Skills Verification","Bulk verify by Admin, Placement and Project Officers, Verified and Needs Reassessment, individual rejection with reasons, shared method and notes.","done","Built; to confirm in test."],
+["3. Opportunity Matching and Placement"],
+[9,"Open for Opportunities","Youth availability flag, officer override with reason, audit, no auto-expiry, warn when closing youth with referrals.","no","Not started."],
+[10,"Trainer Competency Assessment","Six IYLDP/YDM categories, five-point scoring, averages, history, authorised editing, weighted factors in matching.","no","Not started (waits on B-COMP and the assessment model)."],
+[11,"Employment and Placement Management","Employment types, exit reasons, self-employment, 3/6/12 month retention, full history, one active placement.","done","Built."],
+[12,"Youth Opportunity Portal","Youth see only opportunities formally referred to them.","part","My placement is built. Portal suggestions not started (D-088); referred-only list to confirm."],
+["4. Employer Management"],
+[13,"Employer Ratings","Youth rate employers on five points, employers see aggregates only, poor-rating alerts, monitor or ignore.","part","Criteria feedback and employer review built. Youth-facing rating to confirm."],
+[14,"Employer Quality and Matching","Quality warnings or penalties, flag employers under investigation, exclude suspended employers.","part","Quality warning built. An explicit under-investigation flag was not found."],
+[15,"Placement Exit Feedback","Youth and officers submit, officer submissions identified, confidentiality configurable, default ON, existing settings preserved.","done","Built, including the youth portal form."],
+["5. Administration, Access and Reporting"],
+[16,"Project Officer Permissions","Placement Officer permissions within assigned projects, shared youth, unassigned youth restricted, project import/export permissions.","done","Built and covered by isolation tests."],
+[17,"Shared Employers and Opportunities","Shared employer and opportunity records, project-specific referrals and participation.","done","Built (decision D-086)."],
+[18,"Dashboard and Analytics","Dashboard metrics from plan section 5.13, definitions confirmed before approval.","part","Tiles, project filter and Follow-ups due built as working definitions. Open-for-opportunities tile and approval pending."]
+];
+var LABEL={done:"Done",part:"Partly done",no:"Not started"};
+var WALK=[
+{id:"w1",title:"1. Disability Information",who:"Administrator, then a permitted user",items:[
+["Administration, Youth record settings: switch on Ask youth about disability","The switch shows On."],
+["Administration, Roles: add View and record disability to your test role, then sign in again","Without it the question is hidden."],
+["Add youth: Disability sits next to Gender. Then open a youth edit page: the Disability card","Yes/No choice, and a description box when Yes."],
+["Save Yes with a description","It saves and shows again on reload."],
+["Open the same youth as a user without the permission","The answer is not visible anywhere (detail, list, export, CV)."],
+["Sign in as a youth with a portal account: My details, Disability and support","The youth can see and change their own answer; staff cannot use that screen."],
+["Historical data: ask me to run the disability_import dry run","It lists candidate columns and a dry run writes nothing; real writes wait for D-089/D-090."],
+["Open the audit log","Read and change events name the youth and actor and never hold the answer."]]},
+{id:"w2",title:"2. Salary Information",who:"Placement officer",items:[
+["Open a placement's follow-up and enter an exact salary","It saves and shows on the follow-up."],
+["Choose a salary band instead","The band saves and shows."],
+["Check the reports","Salary or band appears where expected."]]},
+{id:"w3",title:"3. Youth Self-Registration",who:"Administrator, then a signed-out visitor",items:[
+["Turn on portal.self_registration","The public sign-up page is reachable."],
+["Open sign-up without an invitation","You can register with no code."],
+["Try to submit without ticking Privacy Policy and Terms","It is blocked with a clear message."],
+["Register with valid details","The account works without officer approval."],
+["Register again with the same details","No duplicate person is created."],
+["Reject an application, then look for it","It is still kept until an administrator deletes it."]]},
+{id:"w4",title:"4. Self-Registration Queue",who:"Administrator and an all-project officer",items:[
+["Open the registration queue","New sign-ups from step 3 appear as unassigned."],
+["Check that registration status and review status show","Both are visible per row."],
+["Assign a youth to a project","The youth leaves the queue and appears in that project."],
+["Sign in as a one-project officer","They cannot see the queue."]]},
+{id:"w5",title:"5. Youth Verification and Review",who:"Authorised officer",items:[
+["Look at a new registration","It is flagged for review."],
+["Change an important profile field","The record is flagged for review again."],
+["Mark a flagged record Reviewed with a note","Flag clears and the note saves."],
+["Open the record's review history","Every flag and review is listed with who and when."],
+["Run a bulk import that changes a youth","The import change is flagged for review."],
+["Look for mandatory email or phone verification","Expected to be missing: it is planned after the pilot."]]}
+];
+var KEY="pi360-checklist-v2",state={},total=0;
+try{state=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){state={}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function upd(){var n=0;for(var k in state)if(state[k])n++;
+ document.getElementById("count").textContent=n+" of "+total+" ticked";
+ document.getElementById("pbar").style.width=(total?100*n/total:0)+"%"}
+function box(id){var c=document.createElement("input");c.type="checkbox";c.id=id;c.checked=!!state[id];total++;
+ c.onchange=function(){state[id]=c.checked;save();upd()};return c}
+function cell(tr,node){var td=document.createElement("td");td.appendChild(node);tr.appendChild(td);return td}
+var rows=document.getElementById("rows");
+ITEMS.forEach(function(it){var tr=document.createElement("tr");
+ if(it.length===1){tr.className="sec";var td=document.createElement("td");td.colSpan=5;td.textContent=it[0];tr.appendChild(td)}
+ else{cell(tr,document.createTextNode(it[0]));
+  var f=document.createElement("div");var b=document.createElement("strong");b.textContent=it[1];f.appendChild(b);
+  var d=document.createElement("div");d.className="mut";d.textContent=it[2];f.appendChild(d);cell(tr,f);
+  var s=document.createElement("span");s.className="tag "+it[3];s.textContent=LABEL[it[3]];cell(tr,s);
+  cell(tr,document.createTextNode(it[4]));
+  var c=box("item-"+it[0]);c.setAttribute("aria-label","Item "+it[0]+" tested");cell(tr,c)}
+ rows.appendChild(tr)});
+var walk=document.getElementById("walk");
+WALK.forEach(function(g){var h=document.createElement("h3");h.textContent=g.title;walk.appendChild(h);
+ var p=document.createElement("p");p.className="mut";p.textContent=g.who;walk.appendChild(p);
+ var c=document.createElement("div");c.className="card";walk.appendChild(c);
+ g.items.forEach(function(it,i){var id=g.id+"-"+i;var d=document.createElement("div");d.className="t";
+  var cb=box(id);var l=document.createElement("label");l.htmlFor=id;l.appendChild(document.createTextNode(it[0]));
+  var s=document.createElement("span");s.className="exp";s.textContent="Expect: "+it[1];l.appendChild(s);
+  d.appendChild(cb);d.appendChild(l);c.appendChild(d)})});
+var later=document.createElement("p");later.className="later";later.textContent="Sections 2 to 5 get their step-by-step walkthrough as we reach them.";walk.appendChild(later);
+document.getElementById("reset").onclick=function(){state={};save();document.querySelectorAll("input[type=checkbox]").forEach(function(c){c.checked=false});upd()};
+upd();
+</script>
+</body>
+</html>

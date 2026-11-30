@@ -127,7 +127,14 @@ class FilterOptionsView(APIView):
 
     @extend_schema(operation_id="participants_filters", responses={200: dict})
     def get(self, request):
-        return Response(configuration.filter_options())
+        return Response(
+            {
+                **configuration.filter_options(),
+                # Lets the add-youth form know whether to offer the disability question.
+                "disability_enabled": configuration.is_enabled(disability.FLAG, request.user)
+                and has_permission(request.user, disability.PERMISSION),
+            }
+        )
 
 
 class _NewContactSerializer(serializers.Serializer):
@@ -194,6 +201,8 @@ class ParticipantCreateSerializer(serializers.Serializer):
     source_name = serializers.CharField(max_length=60, allow_blank=True, required=False)
     enrollment = _NewEnrollmentSerializer(required=False)
     capability = ProfileSerializer(required=False)
+    disability = serializers.ChoiceField(choices=["yes", "no"], required=False)
+    disability_description = serializers.CharField(max_length=300, allow_blank=True, required=False)
 
     def validate_origin_county_id(self, value):
         if value is not None and not configuration.county_exists(value):

@@ -9,6 +9,7 @@ import { DataCard } from '@/components/data-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { ErrorState, LoadingState } from '@/components/states';
 import { MyDetailsCard, type MyDetails } from './my-details';
+import { MyDisabilityCard } from './my-disability';
 
 interface Me {
   name: string;
@@ -86,6 +87,7 @@ export function PortalPage() {
               details={me.details}
             />
           )}
+          <MyDisabilityCard />
           <CvProfile id="me" self />
         </>
       )}

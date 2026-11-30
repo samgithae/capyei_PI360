@@ -43,6 +43,16 @@ const YOUTH: Record<string, Text> = {
     on: 'On: staff can record each youth’s consent status, notice version and date. Youth with none recorded show a No consent badge, and the fields can be exported. Nothing is blocked.',
     off: 'Off: no consent fields, badges or export columns are shown. Anything already recorded is kept.',
   },
+  'participants.disability': {
+    title: 'Ask youth about disability',
+    on: 'On: the disability question appears on the add-youth form, the youth edit page and in the youth’s own portal. Only people who hold the disability permission can see answers, and every access is logged.',
+    off: 'Off: no disability question is shown anywhere and the routes do not exist. Anything already recorded is kept.',
+  },
+  'portal.self_registration': {
+    title: 'Let young people register themselves',
+    on: 'On: the public sign-up page works without an invitation, and registrations appear in the Registrations queue for staff.',
+    off: 'Off: the public sign-up page is closed and young people need an invitation.',
+  },
 };
 
 /** A page of on/off switches for the feature flags named in `texts`. Each change is audited. */

@@ -31,7 +31,7 @@ def _fresh():
 
 @pytest.fixture
 def flag_on(db):
-    FeatureFlag.objects.create(key="participants.disability", enabled=True)
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
 
 
 @pytest.fixture
@@ -125,3 +125,49 @@ def test_unchanged_answer_does_not_restamp(reader, person, flag_on):
     again = api(reader).put(url(person), {"disability": "no"}, content_type=JSON).json()
     assert first["recorded_at"] == again["recorded_at"]
     assert Participant.objects.get(pk=person.pk).disability == "no"
+
+
+def _new(**extra):
+    return {
+        "full_name_source": "Test Newcomer",
+        "given_name": "Test",
+        "family_name": "Newcomer",
+        **extra,
+    }
+
+
+def test_add_youth_can_record_the_answer_when_allowed(reader, flag_on):
+    r = api(reader).post(
+        "/api/v1/participants",
+        _new(disability="yes", disability_description=NOTE),
+        content_type=JSON,
+    )
+    assert r.status_code == 201, r.content
+    p = Participant.objects.get(pk=r.json()["id"])
+    assert (p.disability, p.disability_description) == ("yes", NOTE)
+    assert "disability" not in r.content.decode()
+    for ev in AuditEvent.objects.filter(action__startswith="participant.disability"):
+        assert NOTE not in str(ev.before) + str(ev.after) + ev.reason
+
+
+def test_add_youth_refuses_the_answer_without_switch_or_permission(make_user, reader, flag_on):
+    # no permission
+    r = api(make_user("officer", "Placement officer")).post(
+        "/api/v1/participants", _new(disability="no"), content_type=JSON
+    )
+    assert r.status_code == 400 and not Participant.objects.filter(family_name="Newcomer").exists()
+    # switch off
+    FeatureFlag.objects.filter(key="participants.disability").update(enabled=False)
+    r = api(reader).post("/api/v1/participants", _new(disability="no"), content_type=JSON)
+    assert r.status_code == 400 and not Participant.objects.filter(family_name="Newcomer").exists()
+
+
+def test_the_form_is_told_whether_to_offer_the_question(make_user, reader, flag_on):
+    assert api(reader).get("/api/v1/participants/filters").json()["disability_enabled"] is True
+    other = api(make_user("officer", "Placement officer")).get("/api/v1/participants/filters")
+    assert other.json()["disability_enabled"] is False
+
+
+def test_both_switches_exist_after_migration(db):
+    keys = set(FeatureFlag.objects.values_list("key", flat=True))
+    assert {"participants.disability", "portal.self_registration"} <= keys

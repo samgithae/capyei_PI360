@@ -389,6 +389,21 @@ def report_job_change(*, user, note="") -> dict:
     return {"reported": True}
 
 
+def disability(*, user, answer=None, description="") -> dict:
+    """The youth's own disability answer (NEW-040, D-082). Behind the same flag as the staff
+    route (off: not found). Reading or giving it is written to the access log without the
+    answer. It is only ever the youth's own record, and no other portal reply carries it."""
+    account = _consented_account(user)
+    if not participants.flag_enabled(participants.DISABILITY_FLAG, user):
+        raise PortalError("account", "Not available.")
+    try:
+        return participants.disability_self(
+            actor=user, p=account.participant, answer=answer, description=description
+        )
+    except participants.DisabilityError as exc:
+        raise PortalError(exc.field, str(exc)) from exc
+
+
 # --- self-registration requests (NEW-044, NEW-072; D-083) ---------------------------------
 # Switched off by the flag `portal.self_registration`. The public sign-up endpoints (NEW-045) and
 # approve/link (NEW-046) build on this; for now stewards can see the queue and reject or delete.

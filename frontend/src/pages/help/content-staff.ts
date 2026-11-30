@@ -622,12 +622,13 @@ export const STAFF_GUIDES: Guide[] = [
     needs: ['participants.view_disability'],
     to: { path: '/youth', label: 'Open Youth' },
     steps: [
-      'Open the youth’s Edit Profile page. The Disability card sits below Personal details. If you do not see it, either you do not have the disability permission or the feature is not switched on yet.',
-      'Ask the youth, then choose Yes or No. If Yes, you may add a short description (for example the adjustment they need). Do not record a diagnosis or anything you were not told. Choose Save answer.',
+      'First turn it on: an administrator opens Administration, Youth record settings, and switches on Ask youth about disability. Then, under Roles, adds the permission View and record disability to the roles that should use it (no role has it by default).',
+      'When adding a youth, the Disability question appears next to Gender if the feature is on and you hold the permission. On an existing youth, open the Edit Profile page; the Disability card sits below Personal details. If you do not see it, either you do not have the disability permission or the feature is not switched on yet.',
+      'Ask the youth, then choose Yes or No. (When the feature is on, the youth can also answer for themselves in the portal; the card then shows their answer.) If Yes, you may add a short description (for example the adjustment they need). Do not record a diagnosis or anything you were not told. Choose Save answer.',
       'There is no “prefer not to say”. If the youth would rather not answer, leave it as Not recorded. You can set it back to Not recorded if it was entered by mistake; the description is removed too.',
     ],
     why: 'Disability is sensitive, so it is kept out of the youth list, the profile page, exports and the CV. Only people given the disability permission can open it, and every time someone opens or changes it the audit log records who and when, but never the answer. The Equity and reach report shows it only as counts, and only to people who have this permission while the feature is switched on. Small groups are hidden (and the next smallest too, so a hidden number cannot be worked out), and Not recorded is shown as its own group. Technical staff can map an old spreadsheet column of Yes/No text with the disability_import command; it previews first, never overwrites an answer already recorded, and needs the approval step, which waits on CAP-YEI and the data protection officer.',
-    related: ['review-list'],
+    related: ['review-list', 'youth-disability'],
     updated: '2026-11',
   },
   {

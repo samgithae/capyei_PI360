@@ -93,6 +93,23 @@ export const YOUTH_GUIDES: Guide[] = [
     updated: '2026-11',
   },
   {
+    slug: 'youth-disability',
+    title: 'Tell us about a disability or support you need',
+    summary:
+      'An optional answer, Yes or No, that helps the project plan support.',
+    group: 'Youth',
+    needs: YOUTH,
+    to: { path: '/me/profile', label: 'Open my profile' },
+    steps: [
+      'On My profile, find the Disability and support card. If you cannot see it, the project has not switched it on yet.',
+      'Choose Yes or No. If you choose Yes, you may add a short note about your disability or the support you need.',
+      'Choose Save answer. You can change it or set it back to Not answered at any time.',
+    ],
+    why: 'Answering is your choice and there is no “prefer not to say”: leaving it as Not answered is that choice. Only authorised staff can see your answer, and each time it is opened or changed that is recorded, though the answer itself is never put in the record of who looked.',
+    related: ['youth-edit-details'],
+    updated: '2026-11',
+  },
+  {
     slug: 'youth-track-opportunities',
     title: 'Follow your opportunities',
     summary:

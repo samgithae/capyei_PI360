@@ -29,6 +29,7 @@ interface Option {
 interface Filters {
   cohorts: Option[];
   counties: Option[];
+  disability_enabled?: boolean;
 }
 interface ExtraRow {
   label: string;
@@ -89,6 +90,8 @@ const BLANK = {
   exitReason: '',
   qualification: '',
   referralSource: '',
+  disability: 'not_recorded',
+  disabilityNote: '',
 };
 type Values = typeof BLANK;
 
@@ -185,6 +188,11 @@ export function AddYouth() {
     other_names: v.middle.trim(),
     gender: v.gender,
     status: v.status,
+    ...(filters.data?.disability_enabled &&
+      v.disability !== 'not_recorded' && {
+        disability: v.disability,
+        disability_description: v.disability === 'yes' ? v.disabilityNote : '',
+      }),
     date_of_birth: v.dob || null,
     origin_county_id: v.county || null,
     residence: {
@@ -406,6 +414,31 @@ export function AddYouth() {
                     onChange={(x) => set('gender', x)}
                   />
                 </Field>
+                {filters.data?.disability_enabled && (
+                  <Field label="Disability">
+                    <SelectField
+                      label="Disability"
+                      className="w-full"
+                      value={v.disability}
+                      options={[
+                        { id: 'not_recorded', name: 'Not recorded' },
+                        { id: 'yes', name: 'Yes' },
+                        { id: 'no', name: 'No' },
+                      ]}
+                      onChange={(x) => set('disability', x)}
+                    />
+                  </Field>
+                )}
+                {filters.data?.disability_enabled && v.disability === 'yes' && (
+                  <Field label="Disability description or support needed">
+                    <Input
+                      aria-label="Disability description"
+                      maxLength={300}
+                      value={v.disabilityNote}
+                      onChange={(e) => set('disabilityNote', e.target.value)}
+                    />
+                  </Field>
+                )}
                 <Field label="Status">
                   <SelectField
                     label="Status"

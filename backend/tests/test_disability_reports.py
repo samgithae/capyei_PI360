@@ -53,14 +53,14 @@ def test_no_breakdown_while_the_flag_is_off(reader):
 
 
 def test_no_breakdown_without_the_permission(make_user):
-    FeatureFlag.objects.create(key="participants.disability", enabled=True)
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
     people(6, 6, 6)
     found, _ = table(make_user("plain", "Administrator"))
     assert found is None
 
 
 def test_breakdown_shows_three_groups_with_not_recorded_apart(reader):
-    FeatureFlag.objects.create(key="participants.disability", enabled=True)
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
     people(6, 7, 8)
     found, _ = table(reader)
     rows = {r[0]: r for r in found["rows"]}
@@ -68,7 +68,7 @@ def test_breakdown_shows_three_groups_with_not_recorded_apart(reader):
 
 
 def test_a_small_group_is_hidden_and_so_is_the_next_smallest(reader):
-    FeatureFlag.objects.create(key="participants.disability", enabled=True)
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
     people(2, 9, 5)  # the limit is 5: only "Yes" is under it
     found, _ = table(reader)
     rows = {r[0]: r for r in found["rows"]}
@@ -83,7 +83,7 @@ def test_suppress_small_leaves_big_groups_alone():
 
 
 def test_each_report_is_logged_without_any_answer(reader):
-    FeatureFlag.objects.create(key="participants.disability", enabled=True)
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
     people(6, 6, 6)
     table(reader)
     ev = AuditEvent.objects.get(action="participant.disability_reported")
@@ -94,7 +94,7 @@ def test_the_dashboard_stops_listing_disability_as_a_gap_once_on(reader):
     url = "/api/v1/reporting/dashboard"
     before = client(reader).get(url).json()["not_captured"]
     assert any(line.startswith("Disability") for line in before)
-    FeatureFlag.objects.create(key="participants.disability", enabled=True)
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
     cache.clear()
     after = client(reader).get(url).json()["not_captured"]
     assert not any(line.startswith("Disability") for line in after)

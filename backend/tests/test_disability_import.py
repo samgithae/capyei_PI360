@@ -57,7 +57,7 @@ def test_approval_is_not_enough_while_the_feature_is_off(sheet):
 
 
 def test_an_approved_mapping_writes_import_answers_only_where_nothing_was_recorded(sheet):
-    FeatureFlag.objects.create(key="participants.disability", enabled=True)
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
     out = services.disability_import_apply(
         actor=None, key=COL, yes_words=["Yes"], no_words=["NO"], approved=True
     )

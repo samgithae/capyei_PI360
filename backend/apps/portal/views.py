@@ -326,6 +326,34 @@ class YouthJobChangeView(_Youth):
         return response
 
 
+class YouthDisabilitySerializer(serializers.Serializer):
+    disability = serializers.ChoiceField(choices=["yes", "no", "not_recorded"])
+    description = serializers.CharField(max_length=300, allow_blank=True, required=False)
+
+
+class YouthDisabilityView(_Youth):
+    """The youth's own disability answer: Yes/No with an optional description (NEW-040)."""
+
+    @extend_schema(operation_id="youth_disability_get", responses={200: dict})
+    def get(self, request):
+        return self.run(services.disability)
+
+    @extend_schema(
+        operation_id="youth_disability_set",
+        request=YouthDisabilitySerializer,
+        responses={200: dict},
+    )
+    def put(self, request):
+        s = YouthDisabilitySerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        d = s.validated_data
+        return self.run(
+            services.disability,
+            answer=d["disability"],
+            description=d.get("description", ""),
+        )
+
+
 # The skills pick-list a youth uses on their own CV: the staff views, gated by self-service.
 YouthSkillSearch, YouthSkillCategories, YouthSkillPopular, YouthSkillAdd = (
     participants.skill_catalogue(
