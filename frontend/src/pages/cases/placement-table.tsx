@@ -108,6 +108,13 @@ export function PlacementTable({
                     {p.exit_reason}
                   </p>
                 )}
+                {p.employer_review && (
+                  <p className="text-xs text-muted-foreground">
+                    Employer rated {p.employer_review.rating}/5
+                    {p.employer_review.comment &&
+                      `: ${p.employer_review.comment}`}
+                  </p>
+                )}
               </TableCell>
               <TableCell>
                 <div className="flex flex-wrap gap-1">

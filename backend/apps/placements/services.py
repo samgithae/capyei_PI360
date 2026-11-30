@@ -19,7 +19,7 @@ from apps.audit import services as audit
 from apps.configuration import services as configuration
 from apps.configuration.services import normalise
 
-from .models import ExitFeedback, Placement, PlacementStatusMapping
+from .models import EmployerExitReview, ExitFeedback, Placement, PlacementStatusMapping
 
 PATHWAYS = {code for code, _ in Placement.PATHWAYS}
 
@@ -853,7 +853,14 @@ def all_exit_feedback():
 
 @transaction.atomic
 def record_exit_feedback(
-    *, actor, placement_id, rating, comment="", assisted=True, confidential=True, given_on=None,
+    *,
+    actor,
+    placement_id,
+    rating,
+    comment="",
+    assisted=True,
+    confidential=True,
+    given_on=None,
     allow_running=False,
 ) -> ExitFeedback:
     """One per ended episode. The comment and its text are never written to the audit trail."""
@@ -881,3 +888,73 @@ def record_exit_feedback(
     )  # fmt: skip
     exit_feedback_recorded.send(sender=ExitFeedback, feedback=fb, actor=actor)
     return fb
+
+
+# --- employer exit review (staff-only) -------------------------------------------------------
+
+
+def employer_review_of(placement_id):
+    return EmployerExitReview.objects.filter(placement_id=placement_id).first()
+
+
+def employer_reviews_of(placement_ids) -> dict:
+    """``{placement_id: (rating, comment)}`` for the episodes the company has rated."""
+    return {
+        r.placement_id: (r.rating, r.comment)
+        for r in EmployerExitReview.objects.filter(placement_id__in=list(placement_ids))
+    }
+
+
+def leavers_of_employer(employer_id) -> list[dict]:
+    """Ended placements at this company, newest first, with whether it has reviewed each. The
+    review itself is never returned: it is for staff only."""
+    rows = list(
+        Placement.objects.filter(employer_id=employer_id, end_date__isnull=False).order_by(
+            "-end_date", "-created_at"
+        )
+    )
+    done = set(
+        EmployerExitReview.objects.filter(placement__in=rows).values_list("placement_id", flat=True)
+    )
+    return [
+        {
+            "id": p.pk,
+            "youth_id": youth_of(p.enrollment_id),
+            "designation": p.designation,
+            "start_date": p.start_date,
+            "end_date": p.end_date,
+            "reviewed": p.pk in done,
+        }
+        for p in rows
+    ]
+
+
+@transaction.atomic
+def record_employer_review(
+    *, actor, employer_id, placement_id, rating, comment="", given_on=None
+) -> EmployerExitReview:
+    """One per ended episode, written by the company that employed the youth."""
+    p = Placement.objects.select_for_update().filter(pk=placement_id).first()
+    if p is None or p.employer_id != employer_id:
+        raise PlacementError("That placement does not exist.")
+    if p.end_date is None:
+        raise PlacementError("A review can be given only after the placement has ended.")
+    if EmployerExitReview.objects.filter(placement=p).exists():
+        raise PlacementError("This placement has already been reviewed.")
+    if not isinstance(rating, int) or not 1 <= rating <= 5:
+        raise PlacementError("Give a rating from 1 to 5.")
+    comment = (comment or "").strip()
+    if len(comment) > 1000:
+        raise PlacementError("Keep the comment to 1000 characters.")
+    review = EmployerExitReview.objects.create(
+        placement=p, rating=rating, comment=comment,
+        given_on=given_on or timezone.localdate(), recorded_by=actor,
+    )  # fmt: skip
+    audit.record(
+        actor=actor,
+        action="placement.employer_review_recorded",
+        object_type="placement",
+        object_id=p.pk,
+        after={"rating": rating, "has_comment": bool(comment)},
+    )
+    return review

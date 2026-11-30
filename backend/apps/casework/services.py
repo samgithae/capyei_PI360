@@ -98,8 +98,20 @@ def rows_for(user, placement_list, owners=None) -> list[dict]:
             for r in placements.outcome_list("employment-types", include_inactive=True)
         }
     given = placements.with_exit_feedback([p.pk for p in placement_list])
+    # The employer's rating is for holders of the grant only; others get no key's worth of hint.
+    rated = (
+        placements.employer_reviews_of([p.pk for p in placement_list])
+        if has_permission(user, "placements.view_employer_reviews")
+        else {}
+    )
     return [
-        {**_row(p, names, owners, types), "exit_feedback_given": p.pk in given}
+        {
+            **_row(p, names, owners, types),
+            "exit_feedback_given": p.pk in given,
+            "employer_review": (
+                {"rating": rated[p.pk][0], "comment": rated[p.pk][1]} if p.pk in rated else None
+            ),
+        }
         for p in placement_list
     ]
 
@@ -256,6 +268,7 @@ def detail(user, p, *, can_edit: bool) -> dict:
             placements.outcome_name("salary-bands", p.salary_band_id) if income else ""
         ),
         "exit_feedback": _exit_feedback(user, p.pk),
+        "employer_review": _employer_review(user, p.pk),
         "can": {
             "income": income,
             "edit": can_edit and not row["imported"],
@@ -404,6 +417,17 @@ def backfill_exit_ratings(*, apply: bool = False) -> dict:
         if apply:
             share_exit_rating(actor=None, feedback=fb)
     return {"to_add": todo, "skipped": skipped, "applied": apply}
+
+
+def _employer_review(user, placement_id):
+    """The employer's rating of the youth: staff with the grant only; others see nothing, not even
+    whether one exists."""
+    if not has_permission(user, "placements.view_employer_reviews"):
+        return None
+    r = placements.employer_review_of(placement_id)
+    if r is None:
+        return None
+    return {"rating": r.rating, "comment": r.comment, "given_on": r.given_on.isoformat()}
 
 
 def _exit_feedback(user, placement_id):

@@ -70,6 +70,8 @@ export interface PlacementRow {
   end_date: string | null;
   exit_reason: string;
   exit_feedback_given?: boolean;
+  /** The employer's rating; only sent to staff who hold the grant. */
+  employer_review?: { rating: number; comment: string } | null;
   current: boolean;
   verified: boolean;
   verified_on: string | null;

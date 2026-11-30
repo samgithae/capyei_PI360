@@ -96,6 +96,21 @@ export const EMPLOYER_GUIDES: Guide[] = [
     updated: '2026-11',
   },
   {
+    slug: 'employer-leavers',
+    title: 'Rate a past employee',
+    summary: 'Tell PI 360 how a young person did once their job has ended.',
+    group: 'Your company',
+    needs: ['employer.review_leavers'],
+    to: { path: '/employer/leavers', label: 'Open past employees' },
+    steps: [
+      'Open Past employees. It lists young people placed with you whose job has ended.',
+      'Choose Rate beside a name, pick a rating from 1 (very poor) to 5 (very good) and add a comment if you wish.',
+      'Choose Send rating. You can rate each person once; it cannot be changed afterwards.',
+    ],
+    why: 'Only PI 360 staff can read your rating. The young person and other companies never see it, so you can be honest.',
+    updated: '2026-11',
+  },
+  {
     slug: 'employer-dashboard',
     title: 'Read your dashboard',
     summary: 'What each figure and chart counts.',

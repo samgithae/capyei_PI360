@@ -15,6 +15,7 @@ import {
   Scale,
   Settings,
   ShieldCheck,
+  UserMinus,
   UserPlus,
   UserRound,
   Users,
@@ -68,6 +69,12 @@ export const MENU_SIDEBAR: MenuConfig = [
     icon: ClipboardList,
     path: '/employer/referrals',
     permission: 'employer.view_referrals',
+  },
+  {
+    title: 'Past employees',
+    icon: UserMinus,
+    path: '/employer/leavers',
+    permission: 'employer.view_leavers',
   },
   {
     title: 'Company profile',

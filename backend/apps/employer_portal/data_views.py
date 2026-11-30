@@ -446,3 +446,44 @@ class OwnDashboardView(APIView):
     def get(self, request):
         company(request)  # 404 when the account has no active company
         return Response(services.dashboard(request.user))
+
+
+VIEW_LEAVERS, REVIEW_LEAVERS = "employer.view_leavers", "employer.review_leavers"
+
+
+class OwnLeaverListView(APIView):
+    permission_classes = [HasPermission]
+    required_permission = {"GET": VIEW_LEAVERS}
+
+    @extend_schema(operation_id="employer_leavers_list", responses={200: dict})
+    def get(self, request):
+        return Response({"results": services.leavers(company(request))})
+
+
+class LeaverReviewSerializer(serializers.Serializer):
+    rating = serializers.IntegerField(min_value=1, max_value=5)
+    comment = serializers.CharField(required=False, allow_blank=True, max_length=1000)
+
+
+class OwnLeaverReviewView(APIView):
+    permission_classes = [HasPermission]
+    required_permission = {"POST": REVIEW_LEAVERS}
+
+    @extend_schema(
+        operation_id="employer_leavers_review",
+        request=LeaverReviewSerializer,
+        responses={201: dict},
+    )
+    def post(self, request, pk):
+        s = LeaverReviewSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            out = services.review_leaver(
+                actor=request.user,
+                employer_id=company(request),
+                placement_id=pk,
+                **s.validated_data,
+            )
+        except services.PortalError as exc:
+            raise serializers.ValidationError({exc.field: [exc.message]}) from exc
+        return Response(out, status=status.HTTP_201_CREATED)

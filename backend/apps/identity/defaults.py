@@ -87,6 +87,7 @@ DEFAULT_ROLES = [
         + [
             "participants.view_disability",
             "placements.view_exit_comments",
+            "placements.view_employer_reviews",
             "referrals.approve",
             "caseload.reassign",
             "ydm.view",
@@ -183,6 +184,8 @@ DEFAULT_ROLES = [
             "employer.edit_opportunities",
             "employer.publish_opportunities",
             "employer.respond_referrals",
+            "employer.view_leavers",
+            "employer.review_leavers",
             "employer.manage_staff",
         ],
     },
@@ -196,6 +199,8 @@ DEFAULT_ROLES = [
             "employer.edit_opportunities",
             "employer.publish_opportunities",
             "employer.respond_referrals",
+            "employer.view_leavers",
+            "employer.review_leavers",
         ],
     },
     {

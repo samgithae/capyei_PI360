@@ -67,6 +67,12 @@ CATALOGUE: tuple[Permission, ...] = (
         "Respond to referrals (review, interview, decide)",
         "Employer portal",
     ),
+    Permission("employer.view_leavers", "See who has left the company's jobs", "Employer portal"),
+    Permission(
+        "employer.review_leavers",
+        "Rate and comment on a young person when their job ends",
+        "Employer portal",
+    ),
     Permission(
         "employer.manage_staff", "Invite and manage the company's portal users", "Employer portal"
     ),
@@ -75,6 +81,11 @@ CATALOGUE: tuple[Permission, ...] = (
     Permission(
         "placements.view_exit_comments",
         "Read confidential exit-feedback comments",
+        "Placements",
+    ),
+    Permission(
+        "placements.view_employer_reviews",
+        "Read what an employer said about a young person when the job ended",
         "Placements",
     ),
     Permission("employers.view", "View employers and opportunities", "Employers"),

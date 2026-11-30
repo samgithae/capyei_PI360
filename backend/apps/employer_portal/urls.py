@@ -31,6 +31,8 @@ urlpatterns = [
     path("employer/skills", d.OwnSkillSearchView.as_view()),
     path("employer/skills/categories", d.OwnSkillCategoryView.as_view()),
     path("employer/skills/popular", d.OwnSkillPopularView.as_view()),
+    path("employer/leavers", d.OwnLeaverListView.as_view()),
+    path("employer/leavers/<uuid:pk>/review", d.OwnLeaverReviewView.as_view()),
     path("employer/referrals", rv.OwnReferralListView.as_view()),
     path("employer/referral-reasons", rv.OwnReferralReasonsView.as_view()),
     path("employer/referrals/<uuid:pk>", rv.OwnReferralView.as_view()),

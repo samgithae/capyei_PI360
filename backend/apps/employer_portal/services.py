@@ -24,6 +24,8 @@ from apps.audit import services as audit
 from apps.configuration import services as configuration
 from apps.employers import services as employers
 from apps.identity import services as identity
+from apps.participants import services as participants
+from apps.placements import services as placements
 from apps.api import email as email_service
 from apps.referrals import services as referrals
 
@@ -553,3 +555,34 @@ def dashboard(user) -> dict:
             )
     out["activity"] = sorted(out["activity"], key=lambda a: a["at"] or "", reverse=True)[:15]
     return out
+
+
+# ---- leavers: ended jobs at this company, and the company's review of each ---------------------
+
+
+def leavers(employer_id) -> list[dict]:
+    """The company's ended placements. Only the name, the job and the dates: nothing staff hold."""
+    rows = placements.leavers_of_employer(employer_id)
+    who = participants.names([r["youth_id"] for r in rows if r["youth_id"]])
+    return [
+        {
+            "id": str(r["id"]),
+            "name": who.get(r["youth_id"], ""),
+            "designation": r["designation"],
+            "start_date": r["start_date"].isoformat() if r["start_date"] else None,
+            "end_date": r["end_date"].isoformat(),
+            "reviewed": r["reviewed"],
+        }
+        for r in rows
+    ]
+
+
+def review_leaver(*, actor, employer_id, placement_id, rating, comment="") -> dict:
+    try:
+        placements.record_employer_review(
+            actor=actor, employer_id=employer_id, placement_id=placement_id,
+            rating=rating, comment=comment,
+        )  # fmt: skip
+    except placements.PlacementError as exc:
+        raise PortalError("rating", str(exc)) from exc
+    return {"reviewed": True}

@@ -134,6 +134,8 @@ MATRIX = {
     "employer/skills/popular": {"GET": "employer.view_opportunities"},
     "employer/referrals": {"GET": "employer.view_referrals"},
     "employer/referral-reasons": {"GET": "employer.view_referrals"},
+    "employer/leavers": {"GET": "employer.view_leavers"},
+    "employer/leavers/<uuid:pk>/review": {"POST": "employer.review_leavers"},
     "employer/referrals/<uuid:pk>": {"GET": "employer.view_referrals"},
     "employer/referrals/<uuid:pk>/transition": {"POST": "employer.respond_referrals"},
     "employer/referrals/<uuid:pk>/interview": {"POST": "employer.respond_referrals"},

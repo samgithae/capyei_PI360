@@ -18,6 +18,7 @@ import { DashboardListPage } from '@/pages/dashboard/dashboard-list-page';
 import { DataQualityPage } from '@/pages/data-quality/data-quality-page';
 import { EmployerCompanyPage } from '@/pages/employer/employer-company';
 import { EmployerDashboardPage } from '@/pages/employer/employer-dashboard';
+import { EmployerLeaversPage } from '@/pages/employer/employer-leavers';
 import {
   EmployerOpportunitiesPage,
   EmployerOpportunityPage,
@@ -144,6 +145,11 @@ export function AppRoutingSetup() {
               path="/employer/referrals/:id"
               element={<EmployerReferralPage />}
             />
+          </Route>
+          <Route
+            element={<RequirePermission permission="employer.view_leavers" />}
+          >
+            <Route path="/employer/leavers" element={<EmployerLeaversPage />} />
           </Route>
           <Route
             element={<RequirePermission permission="employer.view_profile" />}

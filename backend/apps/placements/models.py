@@ -347,3 +347,40 @@ class ExitFeedback(models.Model):
 
     def delete(self, *args, **kwargs):
         raise ValueError("Exit feedback cannot be deleted.")
+
+
+class EmployerExitReview(models.Model):
+    """What the employer said about the young person when the job ended. One per episode, never
+    edited or deleted. Staff-only: it is shown to holders of placements.view_employer_reviews and
+    never to the youth, to other employers, or in the employer's own portal after it is sent."""
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    placement = models.OneToOneField(
+        Placement, on_delete=models.PROTECT, related_name="employer_review"
+    )
+    rating = models.PositiveSmallIntegerField()
+    comment = models.TextField(blank=True, max_length=1000)
+    given_on = models.DateField()
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+"
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(rating__gte=1, rating__lte=5),
+                name="employer_exit_review_rating_1_5",
+            )
+        ]
+
+    def __str__(self):
+        return f"Employer review {self.rating}/5"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise ValueError("An employer review is never edited; it is recorded once.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise ValueError("An employer review cannot be deleted.")
