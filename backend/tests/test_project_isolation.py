@@ -236,3 +236,52 @@ def test_recheck_does_not_release_a_row_outside_the_officers_projects(world, mak
     row = batch.rows.get()
     assert row.outcome == "held"
     assert any("outside the projects" in e["message"] for e in row.errors)
+
+
+# --- reports and pick-lists show only the officer's own projects --------------------------
+
+
+def test_report_filters_list_only_the_officers_projects(people, make_user, world):  # noqa: F811
+    a = officer(make_user, "ann", world["progs"][0])
+    body = client(a).get("/api/v1/reporting/reports/filters").json()
+    assert [p["name"] for p in body["projects"]] == ["Project One"]
+    assert {c["project_id"] for c in body["cohorts"]} == {str(world["progs"][0].pk)}
+    steward = make_user("sam", "Data steward")
+    full = client(steward).get("/api/v1/reporting/reports/filters").json()
+    assert len(full["projects"]) == 2
+
+
+def test_reports_ignore_a_shared_youths_other_project(people, make_user, world):  # noqa: F811
+    a = officer(make_user, "ann", world["progs"][0])
+    c = client(a)
+    card = c.get("/api/v1/reporting/reports/project-scorecard")
+    assert card.status_code == 200
+    assert "Project Two" not in card.content.decode() and "Cohort 2" not in card.content.decode()
+    dash = c.get("/api/v1/reporting/dashboard").json()
+    assert [p["name"] for p in dash["projects"]] == ["Project One"]
+    assert all(e["project_id"] == world["progs"][0].pk for e in participants.enrollment_facts(a))
+
+
+def test_youth_pick_lists_hold_only_the_officers_projects(people, make_user, world):  # noqa: F811
+    a = officer(make_user, "ann", world["progs"][0])
+    body = client(a).get("/api/v1/participants/filters").json()
+    assert [p["name"] for p in body["projects"]] == ["Project One"]
+    assert {c["project_id"] for c in body["cohorts"]} == {str(world["progs"][0].pk)}
+    assert {o["project"] for o in participants.enrolment_options(a)} == {"Project One"}
+    assert {o["project"] for o in participants.enrolment_options(None)} == {
+        "Project One",
+        "Project Two",
+    }
+
+
+def test_an_officer_cannot_enrol_a_youth_in_another_project(people, make_user, world):  # noqa: F811
+    a = officer(make_user, "ann", world["progs"][0])
+    other = world["ccs"][1]
+    with pytest.raises(participants.EnrolError):
+        participants.enrol_in_offering(actor=a, p=people["orphan"], cohort_course_id=other.pk)
+    r = client(a).post(
+        f"/api/v1/participants/{people['one'].pk}/enrollments",
+        {"cohort_course_id": str(other.pk)},
+        content_type="application/json",
+    )
+    assert r.status_code == 400

@@ -587,7 +587,8 @@ def create_participant(*, actor, data: dict) -> Participant:
     ids = None
     if enr:
         ids = configuration.offering_ids(enr["cohort_course_id"])
-        if ids is None:
+        limit = _project_limit(actor)
+        if ids is None or (limit is not None and str(ids[0]) not in limit):
             raise CreateError("enrollment", "Unknown course offering.")
         no = enr.get("enrollment_no", "").strip()
         if (
@@ -791,17 +792,42 @@ def report_facts(user) -> list[dict]:
     ]
 
 
-def report_options() -> dict:
+def _project_limit(user):
+    """Project ids a project-scoped user is limited to, else ``None`` (no project limit).
+    Such a user must not learn that other projects exist, even through a youth they share."""
+    from apps.api.access import scope_values
+
+    values = scope_values(user, "project")
+    return {str(v) for v in values} if values else None
+
+
+def report_options(user=None) -> dict:
     """The project, cohort, institution, county and sector lists the report filters offer
-    (reporting reaches configuration through here)."""
-    return configuration.report_options()
+    (reporting reaches configuration through here). For a project-scoped ``user`` only their
+    own projects, those projects' cohorts and the institutions those cohorts use are listed."""
+    opts = configuration.report_options()
+    limit = _project_limit(user) if user is not None else None
+    if limit is None:
+        return opts
+    cohorts = [c for c in opts["cohorts"] if c["project_id"] in limit]
+    inst = {c["institution_id"] for c in cohorts}
+    return {
+        **opts,
+        "projects": [p for p in opts["projects"] if p["id"] in limit],
+        "cohorts": cohorts,
+        "institutions": [i for i in opts["institutions"] if i["id"] in inst],
+    }
 
 
 def enrollment_facts(user) -> list[dict]:
     """One small dict per enrolment of a youth the user may see: what the reports group by."""
     from .models import ParticipantEnrollment
 
-    rows = ParticipantEnrollment.objects.filter(participant_id__in=visible_ids(user)).values_list(
+    qs = ParticipantEnrollment.objects.filter(participant_id__in=visible_ids(user))
+    limit = _project_limit(user)
+    if limit is not None:  # a youth shared with another project: only this user's projects count
+        qs = qs.filter(project_id__in=limit)
+    rows = qs.values_list(
         "pk",
         "participant_id",
         "project_id",
@@ -828,11 +854,11 @@ def enrollment_owners(user) -> dict:
     """``{enrollment id: participant id}`` for youth the user may see."""
     from .models import ParticipantEnrollment
 
-    return dict(
-        ParticipantEnrollment.objects.filter(participant_id__in=visible_ids(user)).values_list(
-            "pk", "participant_id"
-        )
-    )
+    qs = ParticipantEnrollment.objects.filter(participant_id__in=visible_ids(user))
+    limit = _project_limit(user)
+    if limit is not None:
+        qs = qs.filter(project_id__in=limit)
+    return dict(qs.values_list("pk", "participant_id"))
 
 
 def brief(ids) -> dict:
@@ -1038,15 +1064,41 @@ class EnrolError(ValueError):
     """The youth could not be placed in the chosen course offering."""
 
 
-def enrolment_options() -> list[dict]:
-    """Active course offerings for an officer to pick from, labelled project, cohort, course."""
-    return configuration.offering_choices()
+def enrolment_options(user=None) -> list[dict]:
+    """Active course offerings for an officer to pick from, labelled project, cohort, course.
+    A project-scoped ``user`` is offered only their own projects' courses."""
+    limit = _project_limit(user) if user is not None else None
+    rows = configuration.offering_choices()
+    if limit is not None:
+        rows = [r for r in rows if r["project_id"] in limit]
+    return [{k: v for k, v in r.items() if k != "project_id"} for r in rows]
+
+
+def project_allowed(user, project_id) -> bool:
+    """False when the user is limited to other projects than this one."""
+    limit = _project_limit(user)
+    return limit is None or str(project_id) in limit
+
+
+def filter_options(user) -> dict:
+    """Project, cohort, county and sector drop-downs; a project-scoped user sees only their own
+    projects and those projects' cohorts."""
+    opts = configuration.filter_options()
+    limit = _project_limit(user)
+    if limit is None:
+        return opts
+    return {
+        **opts,
+        "projects": [x for x in opts["projects"] if x["id"] in limit],
+        "cohorts": [x for x in opts["cohorts"] if x["project_id"] in limit],
+    }
 
 
 def enrol_in_offering(*, actor, p: Participant, cohort_course_id) -> ParticipantEnrollment:
     """Place a youth in a course offering; project and institution follow the cohort."""
     ids = configuration.offering_ids(cohort_course_id)
-    if ids is None:
+    limit = _project_limit(actor)
+    if ids is None or (limit is not None and str(ids[0]) not in limit):
         raise EnrolError("That project course is not available.")
     if p.enrollments.filter(cohort_course_id=cohort_course_id).exists():
         raise EnrolError("This youth is already enrolled in that course.")

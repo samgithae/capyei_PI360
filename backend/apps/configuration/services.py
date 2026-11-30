@@ -788,6 +788,7 @@ def offering_choices() -> list[dict]:
         {
             "id": str(o.pk),
             "project": o.cohort.project.name,
+            "project_id": str(o.cohort.project_id),
             "label": f"{o.cohort.project.name} / {o.cohort.name} / {o.course.name}",
         }
         for o in rows.order_by("cohort__project__name", "cohort__name", "course__name")

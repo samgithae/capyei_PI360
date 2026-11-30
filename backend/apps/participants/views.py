@@ -129,7 +129,7 @@ class FilterOptionsView(APIView):
     def get(self, request):
         return Response(
             {
-                **configuration.filter_options(),
+                **services.filter_options(request.user),
                 # Lets the add-youth form know whether to offer the disability question.
                 "disability_enabled": configuration.is_enabled(disability.FLAG, request.user)
                 and has_permission(request.user, disability.PERMISSION),
@@ -432,7 +432,7 @@ class EnrollmentCreateView(APIView):
         s.is_valid(raise_exception=True)
         d = s.validated_data
         ids = configuration.offering_ids(d["cohort_course_id"])
-        if ids is None:
+        if ids is None or not services.project_allowed(request.user, ids[0]):
             raise serializers.ValidationError({"cohort_course_id": "Unknown course offering."})
         if p.enrollments.filter(cohort_course_id=d["cohort_course_id"]).exists():
             raise serializers.ValidationError(
@@ -500,7 +500,7 @@ class EnrollmentDetailView(APIView):
         project_id = e.project_id
         if offering is not None and offering != e.cohort_course_id:
             ids = configuration.offering_ids(offering)
-            if ids is None:
+            if ids is None or not services.project_allowed(request.user, ids[0]):
                 raise serializers.ValidationError({"cohort_course_id": "Unknown course offering."})
             if p.enrollments.filter(cohort_course_id=offering).exclude(pk=e.pk).exists():
                 raise serializers.ValidationError(

@@ -64,11 +64,13 @@ def test_an_officer_never_sees_youth_outside_their_scope_in_any_filter(people, w
     c = client(mine)
     other = str(world["progs"][1].pk)
     d = c.get(DASH, {"project": other}).json()
-    # the shared youth is visible, "two" (project two only) is not
-    assert d["tiles"]["registered"] == 1
-    assert d["tiles"]["placed"] == 0
+    # a project the officer is not assigned to is no filter, and is never listed to them
+    assert d["project"] == ""
+    assert [p["id"] for p in d["projects"]] == [str(world["progs"][0].pk)]
+    assert d["tiles"]["registered"] == 2  # their own two: "one" and the shared youth
+    assert d["tiles"]["placed"] == 1  # only "one" (A1); B1's placement is outside their view
     rows = c.get(DRILL, {"key": "youth.registered", "project": other}).json()
-    assert rows["total"] == 1
+    assert rows["total"] == 2
     assert c.get(DASH).json()["tiles"]["registered"] == 2
 
 

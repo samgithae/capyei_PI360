@@ -381,7 +381,7 @@ def dashboard(user, *, period="90", project="", today=None) -> dict:
         "project": f["project"],
         "projects": [
             {"id": p["id"], "name": p["name"]}
-            for p in participants.report_options()["projects"]
+            for p in participants.report_options(user)["projects"]
             if p["id"] in f["project_ids"]
         ],
         "can": {"youth": can_youth, "referrals": can_ref, "employers": can_emp},

@@ -545,7 +545,7 @@ class RegistrationOffersView(APIView):
 
     @extend_schema(operation_id="registrations_offers", responses={200: list})
     def get(self, request):
-        return Response(services.enrolment_options())
+        return Response(services.enrolment_options(request.user))
 
 
 class RegistrationProfileView(APIView):

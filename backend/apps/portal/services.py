@@ -871,5 +871,5 @@ def _send_confirmed(req, participant):
         logging.getLogger(__name__).exception("registration confirmed e-mail failed")
 
 
-def enrolment_options() -> list[dict]:
-    return participants.enrolment_options()
+def enrolment_options(user=None) -> list[dict]:
+    return participants.enrolment_options(user)

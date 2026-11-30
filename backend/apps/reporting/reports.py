@@ -177,7 +177,7 @@ class Ctx:
 
     def __init__(self, user, today):
         self.user, self.today = user, today
-        self.opts = participants.report_options()
+        self.opts = participants.report_options(user)
         self.cohorts = {c["id"]: c for c in self.opts["cohorts"]}
         self.youth = {y["id"]: y for y in participants.report_facts(user)}
         self.ids = set(self.youth)
@@ -1432,7 +1432,7 @@ def build(user, slug, params, *, today=None) -> dict | None:
 
 def options(user) -> dict:
     """Every list the filter bar offers. Names and ids only."""
-    o = participants.report_options()
+    o = participants.report_options(user)
     steps = sorted({s.offset_days for s in placements.followup_steps() if s.active})
     return {
         "projects": o["projects"],
