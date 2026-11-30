@@ -14,8 +14,10 @@ from apps.configuration.services import normalise
 
 
 class Employer(models.Model):
-    ACTIVE, INACTIVE, PROSPECT = "active", "inactive", "prospect"
-    STATUSES = [(s, s.capitalize()) for s in (ACTIVE, INACTIVE, PROSPECT)]
+    ACTIVE, INACTIVE, PROSPECT, SUSPENDED = "active", "inactive", "prospect", "suspended"
+    STATUSES = [(s, s.capitalize()) for s in (ACTIVE, INACTIVE, PROSPECT, SUSPENDED)]
+    # Employers in these states get no suggestions, no new or opened opportunities and no portal.
+    BLOCKED = (INACTIVE, SUSPENDED)
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     name = models.CharField(max_length=200)
@@ -31,6 +33,9 @@ class Employer(models.Model):
     website = models.CharField(max_length=200, blank=True)
     description = models.TextField(blank=True)  # a short "about us", written by the company
     status = models.CharField(max_length=10, choices=STATUSES, default=ACTIVE)
+    # NEW-029: a flag only. Staff see a warning beside suggestions; nothing is excluded by it.
+    under_investigation = models.BooleanField(default=False)
+    investigation_note = models.CharField(max_length=300, blank=True)
     notes = models.TextField(blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     archived_at = models.DateTimeField(null=True, blank=True, db_index=True)

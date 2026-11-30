@@ -159,6 +159,8 @@ export function EmployerPage() {
               website: e.website,
               status: e.status,
               notes: e.notes,
+              under_investigation: e.under_investigation,
+              investigation_note: e.investigation_note,
             }}
             employerId={e.id}
             options={options.data}
@@ -183,6 +185,12 @@ export function EmployerPage() {
                 {
                   label: 'Website',
                   value: e.website,
+                },
+                {
+                  label: 'Investigation',
+                  value: e.under_investigation
+                    ? `Under investigation: ${e.investigation_note}`
+                    : 'None',
                 },
                 { label: 'Notes', value: e.notes },
               ]}

@@ -179,10 +179,12 @@ export function EmployersPage() {
             <FilterSelect
               label="Any status"
               value={params.get('status') ?? ''}
-              options={['active', 'inactive', 'prospect'].map((x) => ({
-                id: x,
-                name: x,
-              }))}
+              options={['active', 'inactive', 'prospect', 'suspended'].map(
+                (x) => ({
+                  id: x,
+                  name: x,
+                }),
+              )}
               onChange={(v) => set('status', v)}
               className="w-36 capitalize"
             />

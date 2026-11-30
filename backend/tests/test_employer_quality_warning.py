@@ -76,3 +76,26 @@ def test_the_warning_carries_counts_never_comments(world, admin):  # noqa: F811
         note="Private remark", given_on=date.today(),
     )  # fmt: skip
     assert "Private remark" not in admin.get(world["url"]).content.decode()
+
+
+def test_a_suspended_employer_gets_no_suggestions(world, admin):  # noqa: F811
+    activate_compatibility()
+    Employer.objects.filter(pk=world["o"].employer_id).update(status="suspended")
+    body = admin.get(world["url"]).json()
+    assert body["available"] is False and "Suspended" in body["reason"]
+    assert "suggestions" not in body
+
+
+def test_under_investigation_warns_but_changes_nothing(world, admin):  # noqa: F811
+    activate_compatibility()
+    before = admin.get(world["url"]).json()
+    Employer.objects.filter(pk=world["o"].employer_id).update(
+        under_investigation=True, investigation_note="Complaint on file"
+    )
+    after = admin.get(world["url"]).json()
+    q = after["employer_quality"]
+    assert q["warning"] is True and "under_investigation" in q["codes"]
+    assert "Complaint on file" not in admin.get(world["url"]).content.decode()
+    assert [(s["name"], s["group"], s["score"]) for s in after["suggestions"]] == [
+        (s["name"], s["group"], s["score"]) for s in before["suggestions"]
+    ]

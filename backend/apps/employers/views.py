@@ -77,6 +77,7 @@ def _summary(e):
         "id": str(e.pk),
         "name": e.name,
         "status": e.status,
+        "under_investigation": e.under_investigation,
         "sectors": _refs(e.sectors.all()),
         "counties": _refs(e.counties.all()),
         "archived": e.archived_at is not None,
@@ -92,6 +93,7 @@ def _detail(e):
         "address": e.address,
         "website": e.website,
         "notes": e.notes,
+        "investigation_note": e.investigation_note,
         "contacts": [_contact(c) for c in e.contacts.all()],
     }
 
@@ -113,6 +115,8 @@ class EmployerSerializer(serializers.Serializer):
     website = serializers.CharField(max_length=200, required=False, allow_blank=True)
     status = serializers.ChoiceField(choices=Employer.STATUSES, required=False)
     notes = serializers.CharField(required=False, allow_blank=True)
+    under_investigation = serializers.BooleanField(required=False)
+    investigation_note = serializers.CharField(max_length=300, required=False, allow_blank=True)
     confirm_duplicate = serializers.BooleanField(required=False, default=False)
 
     def validate_name(self, value):

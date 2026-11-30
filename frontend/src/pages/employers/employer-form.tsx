@@ -26,6 +26,8 @@ export interface EmployerValues {
   website: string;
   status: string;
   notes: string;
+  under_investigation: boolean;
+  investigation_note: string;
 }
 interface Match {
   id: string;
@@ -42,6 +44,8 @@ export const EMPTY: EmployerValues = {
   website: '',
   status: 'active',
   notes: '',
+  under_investigation: false,
+  investigation_note: '',
 };
 
 /** Create/edit form. Warns about similar names before saving; the user may confirm anyway. */
@@ -140,12 +144,29 @@ export function EmployerForm({
         label="Status"
         className="w-44"
         value={v.status}
-        options={['active', 'inactive', 'prospect'].map((s) => ({
+        options={['active', 'inactive', 'prospect', 'suspended'].map((s) => ({
           id: s,
           name: s,
         }))}
         onChange={(x) => set('status', x)}
       />
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={v.under_investigation}
+          onChange={(e) => set('under_investigation', e.target.checked)}
+        />
+        Under investigation (a warning only; suggestions are not changed)
+      </label>
+      {v.under_investigation && (
+        <Input
+          aria-label="Why is the employer under investigation?"
+          placeholder="Why is the employer under investigation?"
+          maxLength={300}
+          value={v.investigation_note}
+          onChange={(e) => set('investigation_note', e.target.value)}
+        />
+      )}
       {v.county_ids.length === 1 ? (
         <PlaceFields
           countyId={v.county_ids[0]}

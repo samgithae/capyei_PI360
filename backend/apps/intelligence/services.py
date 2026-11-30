@@ -468,13 +468,22 @@ def suggest_youth(opportunity_id, visible_ids, today: date, limit: int = 50) -> 
     version = active_version(COMPATIBILITY)
     base = {"opportunity": {"id": opp["id"], "title": opp["title"], "status": opp["status"]}}
     if not opp["employer"]["active"]:
-        # PI 360 has no "suspended" status (C-4); an Inactive employer simply gets no suggestions.
+        # An Inactive or Suspended employer gets no suggestions (NEW-029).
+        status = opp["employer"]["status"].capitalize()
         return {
             **base,
             "available": False,
-            "reason": f"{opp['employer']['name']} is marked Inactive, so no youth are suggested.",
+            "reason": f"{opp['employer']['name']} is marked {status}, so no youth are suggested.",
         }
     quality = employer_quality_warning(opp["employer"]["id"], today)
+    if opp["employer"]["under_investigation"]:
+        quality["warning"] = True
+        quality["codes"].append("under_investigation")
+        quality["reasons"].insert(0, "the employer is marked as under investigation")
+        quality["note"] = (
+            "This employer is under investigation, or its recent ratings are low. Suggestions are "
+            "not changed by this: check the employer's page before referring."
+        )
     base["employer_quality"] = quality
     if version is None:
         return {**base, "available": False, "reason": "No compatibility rule is active yet."}

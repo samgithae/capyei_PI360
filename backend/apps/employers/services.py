@@ -35,7 +35,10 @@ from .models import (
 SIMILAR = (
     0.88  # name similarity that triggers the duplicate warning; steward decides, never auto-merged
 )
-FIELDS = ("name", "sub_county", "address", "website", "description", "status", "notes")
+FIELDS = (
+    "name", "sub_county", "address", "website", "description", "status", "notes",
+    "under_investigation", "investigation_note",
+)  # fmt: skip
 # Many-to-many links, given as lists of reference ids: payload key -> (attribute, reference kind).
 LINKS = {"sector_ids": ("sectors", "sectors"), "county_ids": ("counties", "counties")}
 SINGULAR = {"sectors": "sector", "counties": "county"}
@@ -55,7 +58,7 @@ def is_active(employer_id) -> bool:
     been set to inactive."""
     return (
         Employer.objects.filter(pk=employer_id, archived_at__isnull=True)
-        .exclude(status=Employer.INACTIVE)
+        .exclude(status__in=Employer.BLOCKED)
         .exists()
     )
 
@@ -150,11 +153,19 @@ def _check_not_in_use(employer, key, rows):
         )
 
 
+def _check_investigation(under, note):
+    if under and not (note or "").strip():
+        raise RuleViolation(
+            "investigation_note", "Say why the employer is under investigation.", "note_required"
+        )
+
+
 @transaction.atomic
 def create_employer(*, actor, data, confirm_duplicate=False):
     if not confirm_duplicate and (matches := find_similar(data["name"])):
         raise DuplicateWarning(matches)
     data = dict(data)
+    _check_investigation(data.get("under_investigation"), data.get("investigation_note"))
     links = {k: data.pop(k) for k in LINKS if k in data}
     resolved = {k: _resolve(LINKS[k][1], v, k) for k, v in links.items()}
     e = Employer.objects.create(**data)
@@ -178,6 +189,11 @@ def update_employer(*, actor, employer, data, confirm_duplicate=False):
         raise DuplicateWarning(matches)
     before = _snapshot(employer)
     data = dict(data)
+    if "under_investigation" in data or "investigation_note" in data:
+        on = data.get("under_investigation", employer.under_investigation)
+        if not on:
+            data["investigation_note"] = ""  # clearing the flag clears its note
+        _check_investigation(on, data.get("investigation_note", employer.investigation_note))
     links = {k: data.pop(k) for k in LINKS if k in data}
     resolved = {k: _resolve(LINKS[k][1], v, k, keep=before[k]) for k, v in links.items()}
     for k, rows in resolved.items():
@@ -448,8 +464,8 @@ def _opportunity_links(employer, data, opportunity=None, *, employer_changed=Fal
 
 @transaction.atomic
 def create_opportunity(*, actor, employer, data):
-    if employer.status == Employer.INACTIVE:
-        raise RuleViolation("employer", "Employer is inactive.", "employer_inactive")
+    if employer.status in Employer.BLOCKED:
+        raise RuleViolation("employer", f"Employer is {employer.status}.", "employer_inactive")
     data = dict(data)
     _check_dates(data.get("start_date"), data.get("closing_date"))
     links = _opportunity_links(employer, {k: data.pop(k) for k in LINKS if k in data})
@@ -477,7 +493,7 @@ def update_opportunity(*, actor, opportunity, data):
                 "The employer can only be changed while the opportunity is a draft.",
                 "employer_locked",
             )
-        if employer.status == Employer.INACTIVE or employer.archived_at is not None:
+        if employer.status in Employer.BLOCKED or employer.archived_at is not None:
             raise RuleViolation("employer_id", "Choose an active employer.", "employer_inactive")
     merged = {**{f: getattr(opportunity, f) for f in ("start_date", "closing_date")}, **data}
     _check_dates(merged["start_date"], merged["closing_date"])
@@ -511,8 +527,9 @@ def update_opportunity(*, actor, opportunity, data):
 
 def _check_can_open(opportunity, today):
     """The rules for opening: an active employer and a closing date that is still to come."""
-    if opportunity.employer.status == Employer.INACTIVE:
-        raise RuleViolation("employer", "Employer is inactive.", "employer_inactive")
+    if opportunity.employer.status in Employer.BLOCKED:
+        status = opportunity.employer.status
+        raise RuleViolation("employer", f"Employer is {status}.", "employer_inactive")
     if not opportunity.closing_date or opportunity.closing_date < today:
         raise RuleViolation(
             "closing_date", "Set a closing date in the future before opening.", "closing_date"
@@ -1033,7 +1050,9 @@ def compatibility_inputs(opportunity_id):
         "employer": {
             "id": str(o.employer_id),
             "name": o.employer.name,
-            "active": o.employer.status != Employer.INACTIVE,
+            "active": o.employer.status not in Employer.BLOCKED,
+            "status": o.employer.status,
+            "under_investigation": o.employer.under_investigation,
         },
         "sector_ids": [str(i) for i in o.sectors.values_list("pk", flat=True)],
         "requirements": rows,

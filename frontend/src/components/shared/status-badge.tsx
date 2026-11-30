@@ -14,6 +14,7 @@ const TONE: Record<string, Tone> = {
   prospect: 'info',
   draft: 'secondary',
   inactive: 'secondary',
+  suspended: 'destructive',
   unknown: 'secondary',
   pending: 'warning',
   withdrawn: 'warning',

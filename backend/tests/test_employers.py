@@ -89,3 +89,25 @@ def test_list_filters(steward, db):
     assert steward.get(URL, {"sector": str(sector.pk)}).json()["total"] == 1
     assert steward.get(URL, {"status": "prospect"}).json()["total"] == 0
     assert steward.get(URL, {"sector": "bad"}).status_code == 400
+
+
+def test_investigation_needs_a_note_and_clearing_removes_it(steward):
+    a = steward.post(
+        URL, {"name": "Probe Ltd", "sub_county": "Westlands"}, content_type=JSON
+    ).json()
+    r = steward.patch(f"{URL}/{a['id']}", {"under_investigation": True}, content_type=JSON)
+    assert r.status_code == 409 and r.json()["errors"][0]["code"] == "note_required"
+    r = steward.patch(
+        f"{URL}/{a['id']}",
+        {"under_investigation": True, "investigation_note": "Complaint"},
+        content_type=JSON,
+    )
+    assert r.status_code == 200 and r.json()["under_investigation"] is True
+    r = steward.patch(f"{URL}/{a['id']}", {"under_investigation": False}, content_type=JSON)
+    assert r.json()["under_investigation"] is False and r.json()["investigation_note"] == ""
+
+
+def test_a_suspended_employer_is_accepted_as_a_status(steward):
+    a = steward.post(URL, {"name": "Susp Ltd", "sub_county": "Westlands"}, content_type=JSON).json()
+    r = steward.patch(f"{URL}/{a['id']}", {"status": "suspended"}, content_type=JSON)
+    assert r.status_code == 200 and r.json()["status"] == "suspended"
