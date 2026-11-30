@@ -89,12 +89,12 @@ def check_factor(factor: dict, definition: dict, snapshot: dict, today: date) ->
 
 
 def evaluate(definition: dict, snapshot: dict, today: date, module: str | None = None) -> dict:
-    """Check every enabled factor against the snapshot. With ``module``, the module's
-    registered evaluator adds its own output under ``result``."""
+    """Check every enabled factor against the snapshot (an informational one is only shown).
+    With ``module``, the module's registered evaluator adds its own output under ``result``."""
     checks = [
         check_factor(f, definition, snapshot, today)
         for f in definition.get("factors", [])
-        if f.get("enabled", True)
+        if f.get("enabled", True) and not f.get("informational")
     ]
     out = {
         "checks": checks,

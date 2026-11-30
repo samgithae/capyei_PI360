@@ -453,7 +453,14 @@ export function RuleVersionPage() {
                           )}
                         </TableCell>
                         <TableCell>
-                          {f.mandatory ? (
+                          {f.informational ? (
+                            <>
+                              Information only
+                              <p className="text-xs text-muted-foreground">
+                                Not a check: shows a number the rule uses
+                              </p>
+                            </>
+                          ) : f.mandatory ? (
                             <Badge variant="warning" appearance="light">
                               Mandatory
                             </Badge>

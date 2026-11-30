@@ -149,11 +149,19 @@ export function RuleEditor({
               {factors.map((f) => (
                 <div key={f.code} className="space-y-2 rounded-md border p-3">
                   <div className="flex items-center gap-3">
-                    <Switch
-                      checked={on(f)}
-                      onCheckedChange={(c) => setFactor(f.code, { enabled: c })}
-                      aria-label={`Use ${f.label}`}
-                    />
+                    {f.informational ? (
+                      <span className="w-10 text-center text-xs text-muted-foreground">
+                        Info
+                      </span>
+                    ) : (
+                      <Switch
+                        checked={on(f)}
+                        onCheckedChange={(c) =>
+                          setFactor(f.code, { enabled: c })
+                        }
+                        aria-label={`Use ${f.label}`}
+                      />
+                    )}
                     <Input
                       aria-label={`Name of ${f.label}`}
                       value={f.label}
@@ -213,30 +221,32 @@ export function RuleEditor({
                 What should happen when a youth&apos;s record has no value for a
                 check? Missing information is never treated as a failure.
               </p>
-              {factors.filter(on).map((f) => (
-                <div
-                  key={f.code}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
-                >
-                  <div className="min-w-48 flex-1">
-                    <p className="text-sm font-medium">{f.label}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {
-                        MISSING_CHOICES.find(
-                          (c) => c.id === (f.unknown_policy ?? 'flag'),
-                        )?.hint
-                      }
-                    </p>
+              {factors
+                .filter((f) => on(f) && !f.informational)
+                .map((f) => (
+                  <div
+                    key={f.code}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3"
+                  >
+                    <div className="min-w-48 flex-1">
+                      <p className="text-sm font-medium">{f.label}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {
+                          MISSING_CHOICES.find(
+                            (c) => c.id === (f.unknown_policy ?? 'flag'),
+                          )?.hint
+                        }
+                      </p>
+                    </div>
+                    <SelectField
+                      label={`When ${f.label} is missing`}
+                      className="w-56"
+                      value={f.unknown_policy ?? 'flag'}
+                      options={MISSING_CHOICES}
+                      onChange={(v) => setFactor(f.code, { unknown_policy: v })}
+                    />
                   </div>
-                  <SelectField
-                    label={`When ${f.label} is missing`}
-                    className="w-56"
-                    value={f.unknown_policy ?? 'flag'}
-                    options={MISSING_CHOICES}
-                    onChange={(v) => setFactor(f.code, { unknown_policy: v })}
-                  />
-                </div>
-              ))}
+                ))}
             </>
           )}
 
@@ -244,24 +254,27 @@ export function RuleEditor({
             <>
               <div className="space-y-1 text-sm">
                 <p className="font-medium">
-                  {factors.filter(on).length} of {factors.length} checks in use
+                  {factors.filter((f) => on(f) && !f.informational).length} of{' '}
+                  {factors.filter((f) => !f.informational).length} checks in use
                 </p>
                 <ul className="list-disc ps-5">
-                  {factors.filter(on).map((f) => {
-                    const w = weightParam(f);
-                    const v = w ? params[w]?.value : null;
-                    return (
-                      <li key={f.code}>
-                        {f.label}
-                        {typeof v === 'number' && total > 0
-                          ? `: ${Math.round((v / total) * 100)}%`
-                          : ''}
-                        {f.unknown_policy === 'exclude'
-                          ? ' (left out if missing)'
-                          : ''}
-                      </li>
-                    );
-                  })}
+                  {factors
+                    .filter((f) => on(f) && !f.informational)
+                    .map((f) => {
+                      const w = weightParam(f);
+                      const v = w ? params[w]?.value : null;
+                      return (
+                        <li key={f.code}>
+                          {f.label}
+                          {typeof v === 'number' && total > 0
+                            ? `: ${Math.round((v / total) * 100)}%`
+                            : ''}
+                          {f.unknown_policy === 'exclude'
+                            ? ' (left out if missing)'
+                            : ''}
+                        </li>
+                      );
+                    })}
                 </ul>
                 <p role="status">
                   {waiting

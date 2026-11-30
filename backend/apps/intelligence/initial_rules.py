@@ -148,6 +148,21 @@ COMPATIBILITY = {
             "Only if work conditions are captured on the profile. " + _CLASSIFY,
             weight=_param("w_conditions"),
         ),
+        # Shown with the factors but never checked: they only carry a number (informational).
+        _factor(
+            "B-NEAR", "Near the workplace (distance)", "distance", "within_km",
+            "participant.location", {"param": "theta_distance_km"},
+            "Information only: the distance the Location check counts as near. It is not a "
+            "check of its own.",
+            informational=True,
+        ),
+        _factor(
+            "B-COMP", "Trainer competency assessment", "competency", "gte",
+            "participant.competency_average", {"param": "w_competency"},
+            "Information only: not a check and never a filter. A submitted assessment adds up "
+            "to w_competency points to the ranking, scaled by the average out of 5 (D-076).",
+            informational=True,
+        ),
     ],
     "parameters": {
         "w_qualification": _undecided("Weight: qualification", "D-009", "weight"),

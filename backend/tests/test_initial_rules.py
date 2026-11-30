@@ -112,3 +112,12 @@ def test_a_weight_can_name_a_parameter():
     definition["parameters"]["w_skill"] = {"value": 3, "approved": True}
     checks = pi360_rules.evaluate(definition, {"x": 1}, date(2026, 11, 11))["checks"]
     assert checks[0]["weight"] == 3
+
+
+def test_informational_factors_are_shown_but_never_checked():
+    d = SPECS["compatibility-default"]["definition"]
+    info = {f["code"] for f in d["factors"] if f.get("informational")}
+    assert info == {"B-NEAR", "B-COMP"}
+    assert pi360_rules.validate(d) == []
+    out = pi360_rules.evaluate(d, {}, date(2026, 11, 30))
+    assert not {c["code"] for c in out["checks"]} & info

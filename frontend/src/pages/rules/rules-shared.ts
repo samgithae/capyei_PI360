@@ -50,6 +50,7 @@ export interface Factor {
   unknown_policy?: string;
   max_age_days?: number;
   enabled?: boolean;
+  informational?: boolean;
   note?: string;
 }
 

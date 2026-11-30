@@ -26,6 +26,7 @@ UNKNOWN_POLICIES = ("flag", "exclude")
 FACTOR_KEYS = {
     "code", "label", "type", "operator", "field", "value", "mandatory",
     "mandatory_from_requirement", "weight", "unknown_policy", "max_age_days", "enabled", "note",
+    "informational",
 }  # fmt: skip
 PARAMETER_KEYS = {"label", "value", "approved", "decision", "unit", "note"}
 
@@ -110,7 +111,7 @@ def validate(definition) -> list[dict]:
             problems.append(
                 _problem(f"{path}.weight", "Must be a number, zero or more, or a parameter.")
             )
-        for flag in ("mandatory", "mandatory_from_requirement", "enabled"):
+        for flag in ("mandatory", "mandatory_from_requirement", "enabled", "informational"):
             if not isinstance(f.get(flag, False), bool):
                 problems.append(_problem(f"{path}.{flag}", "Must be true or false."))
         if f.get("unknown_policy", "flag") not in UNKNOWN_POLICIES:
