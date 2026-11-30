@@ -114,7 +114,7 @@ def test_weak_password_keeps_the_invite_usable(steward, person):
     token = token_from_mail()
     r = api().post(
         "/api/v1/youth/activate",
-        {"token": token, "password": "12345678"},
+        {"token": token, "password": "1234567"},
         content_type="application/json",
     )
     assert r.status_code == 400

@@ -102,14 +102,44 @@ describe('RegisterPage', () => {
 describe('RegisterVerifyPage', () => {
   beforeEach(() => post.mockReset());
 
-  it('confirms a good link', async () => {
+  it('asks for a password, opens the account and points to sign in', async () => {
     window.location.hash = '#token=abc';
-    post.mockResolvedValue({});
+    post.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/registrations/verify/check'
+          ? { needs_password: true, name: 'Amina' }
+          : { account: 'created' },
+      ),
+    );
     wrap(<RegisterVerifyPage />);
-    expect(await screen.findByText(/your e-mail is confirmed/)).toBeTruthy();
+    fireEvent.change(await screen.findByLabelText('Choose a password'), {
+      target: { value: 'a-strong-pass-1' },
+    });
+    fireEvent.change(screen.getByLabelText('Type it again'), {
+      target: { value: 'a-strong-pass-1' },
+    });
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Confirm and open my account' }),
+    );
+    expect(await screen.findByText(/account is open/)).toBeTruthy();
+    expect(screen.getByText(/Waiting confirmation/)).toBeTruthy();
     expect(post).toHaveBeenCalledWith('/registrations/verify', {
       token: 'abc',
+      password: 'a-strong-pass-1',
     });
+  });
+
+  it('only confirms when the address already has an account', async () => {
+    window.location.hash = '#token=abc';
+    post.mockImplementation((path: string) =>
+      Promise.resolve(
+        path === '/registrations/verify/check'
+          ? { needs_password: false, name: '' }
+          : { account: 'existing' },
+      ),
+    );
+    wrap(<RegisterVerifyPage />);
+    expect(await screen.findByText(/already has an account/)).toBeTruthy();
   });
 
   it('rejects a link with no token without calling the server', () => {

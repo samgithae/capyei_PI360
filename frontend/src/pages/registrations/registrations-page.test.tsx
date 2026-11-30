@@ -134,7 +134,7 @@ describe('RegistrationsPage (NEW-072)', () => {
     );
     post.mockResolvedValue({});
     open();
-    fireEvent.click(await screen.findByRole('button', { name: 'Review' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve' }));
     expect(await screen.findByText('Same name')).toBeTruthy();
     expect(screen.getByText(/this is a different person/)).toBeTruthy();
     fireEvent.change(screen.getByLabelText(/Reason for deciding/), {
@@ -149,5 +149,69 @@ describe('RegistrationsPage (NEW-072)', () => {
         participant_id: 'p1',
       }),
     );
+  });
+
+  it('has View, Approve and Reject, and never the word Review', async () => {
+    api.mockResolvedValue(
+      queue([
+        reg({ status: 'under_review', status_label: 'Profile submitted' }),
+      ]),
+    );
+    open();
+    await screen.findByText('Test Person');
+    for (const name of ['View', 'Approve', 'Reject'])
+      expect(screen.getByRole('button', { name })).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/review/i);
+  });
+
+  it('opens the youth profile from the name', async () => {
+    api.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith('/profile')
+          ? {
+              registration: reg(),
+              cv: null,
+            }
+          : queue([reg()]),
+      ),
+    );
+    open();
+    fireEvent.click(await screen.findByRole('button', { name: 'Test Person' }));
+    expect(await screen.findByText(/No profile yet/)).toBeTruthy();
+    expect(api).toHaveBeenCalledWith('/registrations/r1/profile');
+  });
+
+  it('rejects the ticked sign-ups in bulk and lists each result', async () => {
+    api.mockResolvedValue(
+      queue([reg(), reg({ id: 'r2', name: 'Second Person' })]),
+    );
+    post.mockResolvedValue({
+      done: 2,
+      failed: 0,
+      results: [
+        { id: 'r1', name: 'Test Person', ok: true, message: 'Rejected.' },
+        { id: 'r2', name: 'Second Person', ok: true, message: 'Rejected.' },
+      ],
+    });
+    open();
+    fireEvent.click(
+      await screen.findByRole('checkbox', { name: 'Select all' }),
+    );
+    expect(screen.getByText('2 selected')).toBeTruthy();
+    expect(
+      screen.queryByRole('button', { name: 'Approve selected' }),
+    ).toBeNull();
+    fireEvent.change(screen.getByLabelText('Reason for the selected'), {
+      target: { value: 'Test sign-ups' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Reject selected' }));
+    await vi.waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/registrations/bulk', {
+        action: 'reject',
+        ids: ['r1', 'r2'],
+        reason: 'Test sign-ups',
+      }),
+    );
+    expect(await screen.findByText('2 done, 0 skipped')).toBeTruthy();
   });
 });

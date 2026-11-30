@@ -16,7 +16,6 @@ from django.contrib.auth import (
 )
 from django.contrib.auth import password_validation as pv
 from django.contrib.auth.tokens import default_token_generator
-from django.core import mail
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.utils.decorators import method_decorator
 from django.utils.encoding import force_bytes, force_str
@@ -30,6 +29,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
 from apps.audit import services as audit
+from apps.api import email as email_service
 
 from . import lockout, mfa
 from .middleware import STARTED
@@ -258,13 +258,18 @@ class PasswordResetRequestView(_AuthView):
             uid = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
             link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password?uid={uid}&token={token}"
-            mail.send_mail(
-                "Reset your CAP-YEI PI 360 password",
-                f"Use this link to choose a new password. It expires in "
-                f"{settings.PASSWORD_RESET_TIMEOUT // 60} minutes.\n\n{link}\n\n"
-                "If you did not ask for this, ignore this message.",
-                None,
-                [user.email],
+            email_service.send(
+                to=user.email,
+                subject="Reset your CAP-YEI PI 360 password",
+                greeting=f"Hello {user.first_name}," if user.first_name else "Hello,",
+                paragraphs=[
+                    "We received a request to reset the password for your account. "
+                    "Use the button below to choose a new one."
+                ],
+                button="Choose a new password",
+                link=link,
+                note=f"This link expires in {settings.PASSWORD_RESET_TIMEOUT // 60} minutes. "
+                "If you did not ask for this, ignore this message: your password stays the same.",
             )
             audit.record(
                 actor=None,

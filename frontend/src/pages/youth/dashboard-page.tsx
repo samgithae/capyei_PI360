@@ -10,11 +10,13 @@ import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ErrorState, LoadingState } from '@/components/states';
 import type { Journey, Notices } from './journey';
+import { SignupStatus, type Signup } from './signup-status';
 import { StepTracker } from './step-tracker';
 
 interface Me {
   name: string;
   consent: { given: boolean };
+  signup?: Signup | null;
 }
 
 function Counter({ label, value }: { label: string; value: number }) {
@@ -75,6 +77,7 @@ export function DashboardPage() {
         crumbs={[{ label: 'My dashboard' }]}
         title={`Hello, ${me.data.name}`}
       />
+      {me.data.signup && <SignupStatus signup={me.data.signup} cv={cv.data} />}
       {cv.data && <CvCompletion cv={cv.data} linkToProfile compact />}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Counter label="Referred" value={counts.referred} />

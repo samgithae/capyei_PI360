@@ -22,6 +22,25 @@ export const YOUTH_GUIDES: Guide[] = [
     updated: '2026-11',
   },
   {
+    slug: 'youth-waiting-confirmation',
+    title: 'Signed up yourself? Complete your profile, then submit it',
+    summary:
+      'What "Waiting confirmation" means and how to get your registration confirmed.',
+    group: 'Getting started',
+    needs: YOUTH,
+    to: { path: '/me', label: 'Open my dashboard' },
+    steps: [
+      'When you confirmed your e-mail and chose a password, your account opened. You can sign in, see your dashboard and edit your profile straight away.',
+      'Until a CAP-YEI officer checks your details, your status shows as Waiting confirmation.',
+      'Complete your profile first: your details, education, skills and work experience. These make up your CV, and officers use them to match you to opportunities. The card on your dashboard shows how complete your CV is and what is still missing.',
+      'When everything is in, choose Submit for review. If your profile is not complete yet, PI 360 asks you to check, and you can still choose Submit anyway.',
+      'After you submit, you can keep editing your profile. When an officer confirms your registration you get an e-mail, and the Waiting confirmation card goes away.',
+    ],
+    why: 'Officers confirm each sign-up so that one person has one record. A complete profile lets them confirm you faster and find you the right opportunities.',
+    related: ['youth-add-skills', 'youth-start'],
+    updated: '2026-11',
+  },
+  {
     slug: 'youth-consent',
     title: 'The consent notice',
     summary: 'What you agree to before your profile is shown.',

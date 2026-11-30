@@ -10,11 +10,13 @@ import { PageHeader } from '@/components/shared/page-header';
 import { ErrorState, LoadingState } from '@/components/states';
 import { MyDetailsCard, type MyDetails } from './my-details';
 import { MyDisabilityCard } from './my-disability';
+import { SignupStatus, type Signup } from './signup-status';
 
 interface Me {
   name: string;
   consent: { version: string; text: string; given: boolean };
   details?: MyDetails;
+  signup?: Signup | null;
 }
 
 /** A youth's own page: the consent notice first, then their skills and availability. */
@@ -80,6 +82,9 @@ export function PortalPage() {
         </DataCard>
       ) : (
         <>
+          {me.signup && (
+            <SignupStatus signup={me.signup} cv={cv.data} onProfilePage />
+          )}
           {cv.data && <CvCompletion cv={cv.data} onEdit={openEditor} />}
           {me.details && (
             <MyDetailsCard

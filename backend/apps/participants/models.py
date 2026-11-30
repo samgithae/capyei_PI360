@@ -19,7 +19,9 @@ class ParticipantQuerySet(ScopedQuerySet):
         # Project and cohort scope go through enrollments, a one-to-many join that can repeat a
         # participant, so the result is de-duplicated.
         # Records absorbed by a merge (T-041) are hidden; unmerging brings them back.
-        qs = super().visible_to(user).filter(merged_into__isnull=True)
+        # A self-registered youth waiting for staff confirmation is a draft: they can sign in
+        # and fill their profile, but staff lists, matching and reports do not count them yet.
+        qs = super().visible_to(user).filter(merged_into__isnull=True, signup_pending=False)
         if archived is not None:
             qs = qs.filter(archived_at__isnull=not archived)
         return qs.distinct()
@@ -65,6 +67,8 @@ class Participant(models.Model):
         "self", null=True, blank=True, on_delete=models.PROTECT, related_name="+"
     )
     archived_at = models.DateTimeField(null=True, blank=True, db_index=True)
+    # Made by a youth's own sign-up and not yet confirmed by staff (hidden by ``visible_to``).
+    signup_pending = models.BooleanField(default=False, db_index=True)
     # Work-list flag (D-084, NEW-050). Separate from ``status``; it blocks nothing.
     REVIEW_NONE, REVIEW_NEEDED, REVIEW_DONE = "none", "needs_review", "reviewed"
     REVIEW_STATES = [

@@ -51,7 +51,7 @@ export const EMPLOYER_GUIDES: Guide[] = [
     to: { path: '/account', label: 'Open my account' },
     steps: [
       'Open the menu with your name at the top right and choose My account.',
-      'Type your current password, then the new one twice. Use at least 12 characters and avoid common passwords.',
+      'Type your current password, then the new one twice. Use at least 8 characters.',
       'Choose Change password. You stay signed in on this device; any other device or browser will ask for the new password.',
       'Forgotten your password? Ask your company admin to invite you again. PI 360 staff can do this too.',
     ],

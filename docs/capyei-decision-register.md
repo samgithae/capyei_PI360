@@ -21,7 +21,7 @@ Answers that **reverse** a recommendation in §3:
 - **D-078:** the review outcomes are Monitor or Ignore only.
 - **D-081:** one active placement, not concurrent ones.
 - **D-082:** Yes/No only, with no "Prefer not to say". An optional description if Yes.
-- **D-083:** no officer approval before the account works. Verification is mandatory only after the pilot.
+- **D-083:** the account works after e-mail confirmation; the youth fills in a draft record shown as "Waiting confirmation" until an officer confirms, links or rejects it (revised 2026-11-30).
 - **D-085:** Project officers may import and export identifiable data in their projects.
 
 Clarifications sent back (C-1 to C-6) are listed in the impact assessment §7.
@@ -439,6 +439,13 @@ These are the questions CAP-YEI must answer before the meeting requirements can 
   - The applicant never learns whether a matching record exists. Responses are always generic.
 - **Blocks:** NEW-044 to NEW-049.
 - **Approver:** CAP-YEI sponsor and DPO.
+- **Revised 2026-11-30 (product owner):** the youth signs in before officer approval.
+  - Confirming the e-mail asks for a password and opens the account at once, with a *draft* youth record (`Participant.signup_pending`).
+  - The draft is hidden from every staff list, report, export, match and duplicate check (`visible_to`), and the youth sees "Waiting confirmation".
+  - The youth completes their profile and CV, then submits it for review (status "Profile submitted").
+  - The officer still decides: confirm (the draft becomes the record), link (a real, undoable merge into the existing record, which moves the account) or reject (the draft is archived and the account suspended).
+  - This replaces "the account is then activated through the existing activation flow" in option (a). Requests confirmed before this change keep the invitation path.
+  - Risk accepted: an unconfirmed applicant holds an account, but it sees only their own draft.
 
 ### D-084: Meaning of "Needs Review" and "Reviewed"
 

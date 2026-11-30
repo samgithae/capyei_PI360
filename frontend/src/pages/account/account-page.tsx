@@ -101,8 +101,7 @@ export function ChangePasswordForm() {
         errors.next,
       )}
       <p className="-mt-2 text-xs text-muted-foreground">
-        At least 12 characters. Avoid common passwords and anything like your
-        sign-in name.
+        At least 8 characters.
       </p>
       {field(
         'pw-again',

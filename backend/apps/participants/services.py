@@ -455,6 +455,10 @@ __all__ = [
     "display_name",
     "email_addresses",
     "find_active",
+    "is_signup_pending",
+    "confirm_signup",
+    "discard_signup",
+    "merge_signup",
     "profile_options",
     "profile_serializer",
     "read_profile",
@@ -886,10 +890,11 @@ def similar_visible(user, *, name, phone="", birth_date=None) -> list[dict]:
     )
 
 
-def create_from_signup(*, actor, req_data: dict) -> Participant:
-    """A new youth record from an approved sign-up. Only what the youth gave is copied: name,
-    date of birth, gender when it is one of ours, and the contacts. A programme or enrolment
-    number they claimed is not turned into an enrolment (it is unverified)."""
+def create_from_signup(*, actor, req_data: dict, pending=False) -> Participant:
+    """A new youth record from a sign-up. Only what the youth gave is copied: name, date of
+    birth, gender when it is one of ours, and the contacts. A programme or enrolment number they
+    claimed is not turned into an enrolment (it is unverified). ``pending``: the youth made it
+    themselves on confirming their e-mail; it stays a draft, hidden from staff, until confirmed."""
     given, family = req_data["given_name"].strip(), req_data["family_name"].strip()
     gender = req_data.get("gender", "")
     contacts = []
@@ -897,7 +902,7 @@ def create_from_signup(*, actor, req_data: dict) -> Participant:
         contacts.append({"kind": "email", "value": req_data["email"], "primary": True})
     if req_data.get("phone"):
         contacts.append({"kind": "phone", "value": req_data["phone"], "primary": not contacts})
-    return create_participant(
+    p = create_participant(
         actor=actor,
         data={
             "full_name_source": f"{given} {family}".strip(),
@@ -908,6 +913,80 @@ def create_from_signup(*, actor, req_data: dict) -> Participant:
             "contacts": contacts,
         },
     )
+    if pending:
+        p.signup_pending = True
+        p.save(update_fields=["signup_pending"])
+    return p
+
+
+# ---- self-registered drafts (D-083 as revised 2026-11-30) ------------------------------------
+# A youth who confirms their e-mail gets a draft record and can sign in at once to fill their
+# profile. Staff then confirm it (it becomes a normal record), fold it into the record they
+# already hold (a real merge, so it can be undone), or turn it down (the draft is archived).
+
+
+def is_signup_pending(p) -> bool:
+    return bool(p and p.signup_pending)
+
+
+def confirm_signup(*, actor, p) -> Participant:
+    if not p.signup_pending:
+        return p
+    p.signup_pending = False
+    if p.assigned_officer_id is None and getattr(actor, "pk", None):
+        p.assigned_officer = actor  # so an officer-scoped user still sees what they confirmed
+    p.save(update_fields=["signup_pending", "assigned_officer"])
+    audit.record(
+        actor=actor, action="participant.signup_confirmed", object_type="participant",
+        object_id=p.pk, before={"signup_pending": True}, after={"signup_pending": False},
+    )  # fmt: skip
+    return p
+
+
+def discard_signup(*, actor, p, reason="") -> None:
+    """A turned-down draft is archived, never deleted, so what happened stays traceable."""
+    from django.utils import timezone
+
+    if not p.signup_pending or p.archived_at:
+        return
+    p.archived_at = timezone.now()
+    p.save(update_fields=["archived_at"])
+    audit.record(
+        actor=actor, action="participant.signup_discarded", object_type="participant",
+        object_id=p.pk, after={"archived": True}, reason=reason,
+    )  # fmt: skip
+
+
+def merge_signup(*, actor, draft, into_id, reason) -> None:
+    """Fold a draft into the record staff already hold. The held record keeps its values where
+    both have one; gaps are filled from the draft, and what the youth added (CV facts, photo,
+    contacts, the portal account) moves across. Refused if anything critical clashes."""
+    from .duplicates import BLANK, MERGE_FIELDS
+    from .duplicates import merge as _merge
+    from .models import DuplicateCandidate
+
+    a, b = sorted([draft.pk, into_id], key=str)
+    candidate, _ = DuplicateCandidate.objects.get_or_create(
+        participant_a_id=a, participant_b_id=b,
+        defaults={"score": 1.0, "reasons": ["self_registration"]},
+    )  # fmt: skip
+    if candidate.status not in (DuplicateCandidate.OPEN, DuplicateCandidate.PENDING):
+        candidate.status = DuplicateCandidate.OPEN
+        candidate.save(update_fields=["status"])
+    into = Participant.objects.get(pk=into_id)
+    keep = {
+        f: "survivor" for f in MERGE_FIELDS
+        if getattr(into, f) not in BLANK and getattr(draft, f) not in BLANK
+        and getattr(into, f) != getattr(draft, f)
+    }  # fmt: skip
+    # The draft is hidden until now; un-hide it inside this transaction so the merge sees it.
+    draft.signup_pending = False
+    draft.save(update_fields=["signup_pending"])
+    result = _merge(actor=actor, candidate=candidate, survivor_id=into_id, fields=keep,
+                    reason=reason)  # fmt: skip
+    found = getattr(result, "conflicts", None)
+    if found:
+        raise DuplicateFailure("; ".join(c["message"] for c in found), "participant_id")
 
 
 # The review flag (D-084, NEW-050) lives in review.py; other modules import it from here.

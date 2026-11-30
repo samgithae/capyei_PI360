@@ -1,5 +1,6 @@
 """Youth portal API. Staff invite from a participant's page; the youth uses /youth/*."""
 
+from django.db import transaction
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.utils.decorators import method_decorator
@@ -147,6 +148,14 @@ class YouthMeView(_Youth):
     @extend_schema(operation_id="youth_me_get", responses={200: dict})
     def get(self, request):
         return self.run(services.read)
+
+
+class YouthSubmitView(_Youth):
+    """A self-registered youth sends their completed profile for staff review."""
+
+    @extend_schema(operation_id="youth_signup_submit", request=None, responses={200: dict})
+    def post(self, request):
+        return self.run(services.submit_for_review)
 
 
 class YouthConsentView(_Youth):
@@ -391,6 +400,9 @@ def _registration(r):
         "phone_verified": r.phone_verified_at is not None,
         "status": r.status,
         "status_label": r.get_status_display(),
+        # The youth already signs in and fills a draft record of their own (hidden from staff).
+        "has_draft": bool(r.participant_id) and r.status in services.REVIEWABLE,
+        "submitted_at": r.submitted_at.isoformat() if r.submitted_at else None,
         "possible_duplicate": r.possible_duplicate,
         "reviewed_by": r.reviewed_by.get_username() if r.reviewed_by_id else "",
         "reviewed_at": r.reviewed_at.isoformat() if r.reviewed_at else None,
@@ -522,6 +534,86 @@ class RegistrationCreateView(APIView):
         )
 
 
+class RegistrationProfileView(APIView):
+    """The youth's own profile behind a sign-up, so an officer can look before approving.
+
+    A youth who confirmed their e-mail already fills a draft record (hidden from staff lists);
+    this is the one place staff see it. Without a draft the CV is ``null``."""
+
+    permission_classes = [HasPermission, FlagGate]
+    required_permission = {"GET": "duplicates.review"}
+    required_flag = services.REGISTRATION_FLAG
+
+    @extend_schema(operation_id="registrations_profile", responses={200: dict})
+    def get(self, request, pk):
+        req = get_object_or_404(RegistrationRequest.objects.select_related("participant"), pk=pk)
+        draft = req.participant if req.participant_id else None
+        return Response(
+            {
+                "registration": _registration(req),
+                "cv": participants.build_cv(draft) if draft is not None else None,
+            }
+        )
+
+
+BULK_LIMIT = 100
+
+
+class BulkSerializer(serializers.Serializer):
+    action = serializers.ChoiceField(choices=["approve", "reject"])
+    ids = serializers.ListField(child=serializers.UUIDField(), min_length=1, max_length=BULK_LIMIT)
+    reason = serializers.CharField(max_length=500)
+
+
+class RegistrationBulkView(APIView):
+    """Approve or reject many sign-ups at once. Each one is decided on its own, so one that
+    cannot be done (similar records on file, already decided) is reported and skipped.
+
+    Approve makes each a new youth (needs ``participants.edit``) and never overrides the
+    similar-records check: those must be opened and decided one by one."""
+
+    permission_classes = [HasPermission, FlagGate]
+    required_permission = {"POST": "duplicates.review"}
+    required_flag = services.REGISTRATION_FLAG
+
+    @extend_schema(operation_id="registrations_bulk", request=BulkSerializer, responses={200: dict})
+    def post(self, request):
+        body = BulkSerializer(data=request.data)
+        body.is_valid(raise_exception=True)
+        data = body.validated_data
+        approve = data["action"] == "approve"
+        if approve and not access.has_permission(request.user, "participants.edit"):
+            raise PermissionDenied("You may not add youth, so you cannot approve sign-ups.")
+        found = {r.pk: r for r in RegistrationRequest.objects.filter(pk__in=data["ids"])}
+        results = []
+        for pk in dict.fromkeys(data["ids"]):
+            req = found.get(pk)
+            if req is None:
+                results.append({"id": str(pk), "name": "", "ok": False, "message": "Not found."})
+                continue
+            row = {"id": str(pk), "name": f"{req.given_name} {req.family_name}".strip()}
+            try:
+                # Each sign-up on its own: one that fails leaves the others as decided.
+                with transaction.atomic():
+                    self._decide(request.user, req, approve, data["reason"], row)
+            except services.RegistrationFailure as exc:
+                row.update(ok=False, message=exc.message)
+            if approve and row["ok"]:  # same invite as approving one by one
+                row["invite"] = services.invite_registrant(actor=request.user, req=req)
+            results.append(row)
+        done = sum(1 for r in results if r["ok"])
+        return Response({"done": done, "failed": len(results) - done, "results": results})
+
+    @staticmethod
+    def _decide(actor, req, approve, reason, row):
+        if approve:
+            services.create_registration(actor=actor, req=req, reason=reason)
+            row.update(ok=True, message="Approved.")
+        else:
+            services.reject_registration(actor=actor, req=req, reason=reason)
+            row.update(ok=True, message="Rejected.")
+
+
 class RegistrationDetailView(APIView):
     """Administrators delete a rejected or expired request."""
 
@@ -584,15 +676,39 @@ class RegisterView(RegistrationPublic):
         return Response(GENERIC_REPLY, status=status.HTTP_202_ACCEPTED)
 
 
-class RegisterVerifyView(RegistrationPublic):
+class RegisterVerifySerializer(TokenSerializer):
+    password = serializers.CharField(
+        max_length=128, trim_whitespace=False, required=False, allow_blank=True
+    )
+
+
+class RegisterVerifyCheckView(RegistrationPublic):
     @extend_schema(
-        operation_id="registrations_verify", request=TokenSerializer, responses={204: None}
+        operation_id="registrations_verify_check", request=TokenSerializer, responses={200: dict}
     )
     def post(self, request):
         s = TokenSerializer(data=request.data)
         s.is_valid(raise_exception=True)
         try:
-            services.verify_registration(s.validated_data["token"])
+            return Response(services.check_verification(s.validated_data["token"]))
         except services.RegistrationFailure as exc:
             _fail(exc)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class RegisterVerifyView(RegistrationPublic):
+    """Confirm the e-mail and, with a password, open the youth's account at once."""
+
+    @extend_schema(
+        operation_id="registrations_verify", request=RegisterVerifySerializer,
+        responses={200: dict},
+    )  # fmt: skip
+    def post(self, request):
+        s = RegisterVerifySerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        try:
+            out = services.verify_registration(
+                s.validated_data["token"], s.validated_data.get("password", "")
+            )
+        except services.RegistrationFailure as exc:
+            _fail(exc)
+        return Response(out)

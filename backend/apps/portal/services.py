@@ -9,17 +9,18 @@ about the other.
 """
 
 import hashlib
+import logging
 import secrets
 from datetime import timedelta
 
 from django.conf import settings
-from django.core import mail
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q
 from django.utils import timezone
 
 from apps.api import access, tunables
+from apps.api import email as email_service
 from apps.audit import services as audit
 from apps.identity import services as identity
 from apps.participants import services as participants
@@ -127,13 +128,21 @@ def send_invite(*, actor, participant, email, verified_address=False):
         after={"expires_at": invite.expires_at.isoformat()},  # never the address or token
     )
     link = f"{settings.FRONTEND_URL.rstrip('/')}/youth/activate#token={token}"
-    mail.send_mail(
-        "Your CAP-YEI PI 360 invitation",
-        f"Hello,\n\nYour CAP-YEI officer has invited you to see and update your own profile.\n"
-        f"Use this link to choose a password. It works once and expires in {INVITE_DAYS} "
-        f"days.\n\n{link}\n\nIf you were not expecting this, ignore this message.",
-        None,
-        [wanted],
+    first = (participant.given_name or "").strip()
+    email_service.send(
+        to=wanted,
+        subject="Your CAP-YEI PI 360 invitation",
+        greeting=f"Hello {first}," if first else "Hello,",
+        paragraphs=[
+            "Your CAP-YEI officer has invited you to the youth portal, where you can see and "
+            "update your own profile and CV, and follow your job and training opportunities.",
+            "Choose a password to switch your account on. You then sign in with this e-mail "
+            "address.",
+        ],
+        button="Choose my password",
+        link=link,
+        note=f"This link works once and expires in {INVITE_DAYS} days. If you were not "
+        "expecting this invitation, you can ignore this message.",
     )
     return invite_status(participant)
 
@@ -215,6 +224,7 @@ def read(user) -> dict:
     account = _own(user)
     out = {
         "name": participants.display_name(account.participant),
+        "signup": signup_state(account.participant),
         "consent": {
             "version": CONSENT_VERSION,
             "text": CONSENT_TEXT,
@@ -484,6 +494,12 @@ def reject_registration(*, actor, req, reason):
         actor=actor, action="registration.rejected", object_type="registration",
         object_id=req.pk, before={"status": before}, after={"status": req.status}, reason=reason,
     )  # fmt: skip
+    draft = req.participant
+    if draft is not None and participants.is_signup_pending(draft):
+        participants.discard_signup(actor=actor, p=draft, reason=reason)
+        account = _account(draft)
+        if account is not None and account.user.is_active:
+            identity.suspend_user(actor=actor, user=account.user, reason="Registration rejected")
     return req
 
 
@@ -518,14 +534,23 @@ def _contact_allowed(email: str) -> bool:
         return True
 
 
-def _send_verification(email: str, token: str):
+def _send_verification(email: str, token: str, name: str = ""):
     link = f"{settings.FRONTEND_URL.rstrip('/')}/register/verify#token={token}"
-    mail.send_mail(
-        "Confirm your CAP-YEI PI 360 registration",
-        f"Hello,\n\nUse this link to confirm your e-mail address. It works once and expires in "
-        f"{INVITE_DAYS} days.\n\n{link}\n\nIf you did not sign up, ignore this message.",
-        None,
-        [email],
+    email_service.send(
+        to=email,
+        subject="Confirm your CAP-YEI PI 360 registration",
+        greeting=f"Hello {name}," if name else "Hello,",
+        paragraphs=[
+            "Thank you for registering with CAP-YEI Placement Intelligence 360.",
+            "Confirm your e-mail address and choose a password. You can then sign in straight "
+            "away and complete your profile: your education, skills and work experience make up "
+            "your CV. When it is complete, submit it for review and CAP-YEI will confirm your "
+            "registration.",
+        ],
+        button="Confirm my e-mail",
+        link=link,
+        note=f"This link works once and expires in {INVITE_DAYS} days. If you did not sign up, "
+        "you can ignore this message.",
     )
 
 
@@ -544,7 +569,7 @@ def submit_registration(
             existing.verify_token_hash = _hash(token)
             existing.verify_expires_at = timezone.now() + timedelta(days=INVITE_DAYS)
             existing.save(update_fields=["verify_token_hash", "verify_expires_at"])
-            _send_verification(email, token)
+            _send_verification(email, token, existing.given_name)
         return  # already known: say nothing, send nothing
     req, token, _otp = start_registration(
         given_name=given_name, family_name=family_name, date_of_birth=date_of_birth,
@@ -558,24 +583,121 @@ def submit_registration(
         actor=None, action="registration.submitted", object_type="registration",
         object_id=req.pk, after={"status": req.status},
     )  # fmt: skip
-    _send_verification(email, token)
+    _send_verification(email, token, req.given_name)
 
 
-def verify_registration(token: str):
-    """Confirm the e-mail. One generic failure for a wrong, used or expired link."""
-    req = RegistrationRequest.objects.filter(
+def _open_verification(token, *, lock=False):
+    qs = RegistrationRequest.objects.select_for_update() if lock else RegistrationRequest.objects
+    req = qs.filter(
         verify_token_hash=_hash(token or ""), status=RegistrationRequest.PENDING
     ).first()
     if req is None or not req.verify_token_hash or req.verify_expires_at < timezone.now():
         raise RegistrationFailure("This link is not valid or has expired.", "token")
+    return req
+
+
+def _email_taken(email: str) -> bool:
+    from django.contrib.auth import get_user_model
+
+    User = get_user_model()
+    return User.objects.filter(Q(username__iexact=email) | Q(email__iexact=email)).exists()
+
+
+def check_verification(token: str) -> dict:
+    """Whether the link still works, and whether the page should ask for a password: not when
+    the address already has an account (the youth signs in with that one)."""
+    req = _open_verification(token)
+    return {"needs_password": not _email_taken(req.email), "name": req.given_name}
+
+
+@transaction.atomic
+def verify_registration(token: str, password: str = "") -> dict:
+    """Confirm the e-mail. One generic failure for a wrong, used or expired link.
+
+    With a password (the normal case) the youth also gets a draft record and an active portal
+    account, so they can sign in at once and complete their profile; the draft stays hidden from
+    staff until it is confirmed. Without one, or when the address already has an account, only
+    the e-mail is confirmed and the request waits for an officer as before."""
+    req = _open_verification(token, lock=True)
     req.email_verified_at = timezone.now()
     req.status = RegistrationRequest.VERIFIED
     req.verify_token_hash = ""  # single use
-    req.save(update_fields=["email_verified_at", "status", "verify_token_hash"])
+    account = None
+    if password and not _email_taken(req.email):
+        draft = participants.create_from_signup(
+            actor=None, pending=True,
+            req_data={
+                "given_name": req.given_name, "family_name": req.family_name,
+                "gender": req.gender, "date_of_birth": req.date_of_birth, "email": req.email,
+                "phone": req.phone,
+            },
+        )  # fmt: skip
+        try:
+            user = identity.create_pending_account(actor=None, email=req.email, role_name=ROLE)
+            identity.activate_account(user=user, password=password)
+        except identity.AccessError as exc:
+            raise RegistrationFailure(exc.message, exc.field) from exc  # rolls everything back
+        consented = req.consent_version == CONSENT_VERSION
+        account = YouthAccount.objects.create(
+            user=user, participant=draft,
+            consent_version=req.consent_version if consented else "",
+            consented_at=req.created_at if consented else None,
+        )  # fmt: skip
+        req.participant = draft
+    req.save(update_fields=["email_verified_at", "status", "verify_token_hash", "participant"])
     audit.record(
         actor=None, action="registration.verified", object_type="registration",
-        object_id=req.pk, after={"status": req.status},
+        object_id=req.pk, after={"status": req.status, "account": account is not None},
     )  # fmt: skip
+    return {"account": "created" if account else "existing" if password else "none"}
+
+
+# --- the youth while their sign-up waits ----------------------------------------------------
+
+WAITING_LABEL = "Waiting confirmation"
+
+
+def _signup_request(participant):
+    return (
+        RegistrationRequest.objects.filter(participant=participant).order_by("-created_at").first()
+    )
+
+
+def signup_state(participant) -> dict | None:
+    """What the youth sees about their own sign-up, or None once staff have confirmed it."""
+    if not participants.is_signup_pending(participant):
+        return None
+    req = _signup_request(participant)
+    submitted = bool(req and req.status == RegistrationRequest.REVIEW)
+    rejected = bool(req and req.status == RegistrationRequest.REJECTED)
+    return {
+        "status": "rejected" if rejected else "submitted" if submitted else "in_progress",
+        "label": "Not approved" if rejected else WAITING_LABEL,
+        "submitted_at": req.submitted_at if req else None,
+        "can_submit": bool(req and req.status == RegistrationRequest.VERIFIED),
+    }
+
+
+@transaction.atomic
+def submit_for_review(*, user) -> dict:
+    """The youth says their profile is ready; the sign-up joins the officers' review queue.
+    They can keep editing while they wait."""
+    account = _consented_account(user)
+    req = _signup_request(account.participant)
+    if req is None or not participants.is_signup_pending(account.participant):
+        raise PortalError("signup", "Your registration has already been confirmed.")
+    if req.status == RegistrationRequest.REVIEW:
+        raise PortalError("signup", "You have already submitted your profile for review.")
+    if req.status != RegistrationRequest.VERIFIED:
+        raise PortalError("signup", "This registration can no longer be submitted.")
+    req.status, req.submitted_at = RegistrationRequest.REVIEW, timezone.now()
+    req.save(update_fields=["status", "submitted_at"])
+    audit.record(
+        actor=user, action="registration.submitted_for_review", object_type="registration",
+        object_id=req.pk, before={"status": RegistrationRequest.VERIFIED},
+        after={"status": req.status},
+    )  # fmt: skip
+    return read(user)
 
 
 # --- officer review: link or create (NEW-046) -----------------------------------------------
@@ -625,6 +747,16 @@ def link_registration(*, actor, req, participant_id, reason):
         raise RegistrationFailure(
             "Another sign-up is already linked to that record.", "participant_id"
         )
+    draft = req.participant
+    if draft is not None and participants.is_signup_pending(draft):
+        try:
+            participants.merge_signup(
+                actor=actor, draft=draft, into_id=participant_id, reason=reason.strip()
+            )
+        except participants.DuplicateFailure as exc:
+            raise RegistrationFailure(
+                f"This sign-up cannot be joined to that record yet: {exc}", "participant_id"
+            ) from exc
     before = req.status
     req.status, req.participant_id = RegistrationRequest.LINKED, participant_id
     req.reviewed_by, req.reviewed_at, req.decision_reason = actor, timezone.now(), reason.strip()
@@ -656,13 +788,18 @@ def create_registration(*, actor, req, reason, confirm_similar=False):
             "Someone similar is already on file. Link to them, or confirm this is a new person.",
             "confirm_similar",
         )
-    p = participants.create_from_signup(
-        actor=actor,
-        req_data={
-            "given_name": req.given_name, "family_name": req.family_name, "gender": req.gender,
-            "date_of_birth": req.date_of_birth, "email": req.email, "phone": req.phone,
-        },
-    )  # fmt: skip
+    draft = req.participant
+    if draft is not None and participants.is_signup_pending(draft):
+        p = participants.confirm_signup(actor=actor, p=draft)  # what the youth filled in stays
+    else:
+        p = participants.create_from_signup(
+            actor=actor,
+            req_data={
+                "given_name": req.given_name, "family_name": req.family_name,
+                "gender": req.gender, "date_of_birth": req.date_of_birth, "email": req.email,
+                "phone": req.phone,
+            },
+        )  # fmt: skip
     before = req.status
     req.status, req.participant = RegistrationRequest.APPROVED, None
     req.participant_id = p.pk
@@ -693,6 +830,9 @@ def invite_registrant(*, actor, req) -> dict:
         return {"sent": False, "reason": "record_unavailable"}
     account = _account(participant)
     if account is not None and account.user.is_active:
+        if account.user.email.lower() == req.email.lower():
+            _send_confirmed(req, participant)
+            return {"sent": False, "reason": "already_signed_in"}
         return {"sent": False, "reason": "already_has_account"}
     try:
         send_invite(actor=actor, participant=participant, email=req.email, verified_address=True)
@@ -701,3 +841,24 @@ def invite_registrant(*, actor, req) -> dict:
     except Exception:  # noqa: BLE001 - mail down: keep the decision, tell the officer
         return {"sent": False, "reason": "mail_failed"}
     return {"sent": True, "reason": ""}
+
+
+def _send_confirmed(req, participant):
+    """Tell the youth staff confirmed their registration. A mail failure changes nothing."""
+    link = f"{settings.FRONTEND_URL.rstrip('/')}/me"
+    try:
+        email_service.send(
+            to=req.email,
+            subject="Your CAP-YEI PI 360 registration is confirmed",
+            greeting=f"Hello {req.given_name}," if req.given_name else "Hello,",
+            paragraphs=[
+                "Good news: CAP-YEI has checked and confirmed your registration.",
+                "Your profile is now part of the programme. Officers can match you to job, "
+                "training and attachment opportunities, and you will see them on your "
+                "dashboard. Keep your profile and CV up to date.",
+            ],
+            button="Open my dashboard",
+            link=link,
+        )
+    except Exception:  # noqa: BLE001 - the decision stands even if the mail is down
+        logging.getLogger(__name__).exception("registration confirmed e-mail failed")

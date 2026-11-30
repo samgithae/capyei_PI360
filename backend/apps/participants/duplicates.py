@@ -64,13 +64,13 @@ def find_pairs(only=None) -> dict:
     """Candidate pairs as {(id_a, id_b): (score, [rule codes])}. ``only`` limits it to pairs that
     involve those participant ids (used right after an import). Indexes are built once, so a
     full scan is a few queries plus the pairwise checks inside each small block."""
-    live = Participant.objects.filter(merged_into__isnull=True)
+    live = Participant.objects.filter(merged_into__isnull=True, signup_pending=False)
     names = {
         pid: configuration.normalise(n) for pid, n in live.values_list("id", "full_name_source")
     }
     phones = defaultdict(set)
     for pid, value in ParticipantContact.objects.filter(
-        kind="phone", participant__merged_into__isnull=True
+        kind="phone", participant__merged_into__isnull=True, participant__signup_pending=False
     ).values_list("participant_id", "value"):
         if key := _phone_key(value):
             phones[key].add(pid)

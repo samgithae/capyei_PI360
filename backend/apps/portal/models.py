@@ -42,18 +42,21 @@ class YouthInvite(models.Model):
 
 
 class RegistrationRequest(models.Model):
-    """A youth's self-registration, held apart from the participant records (NEW-044, D-083).
+    """A youth's self-registration (NEW-044, D-083 as revised 2026-11-30).
 
-    Nothing here is copied to a Participant until a steward approves it or links it to an
-    existing record. Only hashes of the e-mail token and the phone code are kept, and no raw IP
+    When the youth confirms their e-mail they choose a password and get a draft youth record
+    (``participant``, hidden from staff) that they fill in themselves; they then submit it for
+    review. A steward confirms the draft, folds it into an existing record, or rejects it.
+
+    Only hashes of the e-mail token and the phone code are kept, and no raw IP
     address (only a salted hash, to spot abuse)."""
 
     PENDING, VERIFIED, REVIEW = "pending_verification", "verified", "under_review"
     APPROVED, LINKED, REJECTED, EXPIRED = "approved_new", "linked_existing", "rejected", "expired"
     STATUS_CHOICES = [
-        (PENDING, "Waiting for verification"),
-        (VERIFIED, "Verified"),
-        (REVIEW, "Needs review"),
+        (PENDING, "Waiting for e-mail confirmation"),
+        (VERIFIED, "Completing profile"),
+        (REVIEW, "Profile submitted"),
         (APPROVED, "Approved as new youth"),
         (LINKED, "Linked to an existing record"),
         (REJECTED, "Rejected"),
@@ -86,6 +89,8 @@ class RegistrationRequest(models.Model):
         related_name="+",
     )  # fmt: skip
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    # When the youth pressed "Submit for review" on their dashboard (status ``REVIEW``).
+    submitted_at = models.DateTimeField(null=True, blank=True)
     decision_reason = models.TextField(blank=True)
     consent_version = models.CharField(max_length=20, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)

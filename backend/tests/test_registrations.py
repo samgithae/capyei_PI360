@@ -137,7 +137,7 @@ def test_signup_then_verify(flag_on):
     assert req.status == "pending_verification" and req.phone == "0700000001"
     token = token_from_mail()
     ok = api().post(VERIFY, {"token": token}, content_type="application/json")
-    assert ok.status_code == 204
+    assert ok.status_code == 200 and ok.json() == {"account": "none"}  # no password: e-mail only
     req.refresh_from_db()
     assert req.status == "verified" and req.email_verified_at and not req.verify_token_hash
     again = api().post(VERIFY, {"token": token}, content_type="application/json")
@@ -176,7 +176,7 @@ def test_a_lost_mail_gets_a_new_link_that_works(flag_on):
     assert first != second
     old = api().post(VERIFY, {"token": first}, content_type="application/json")
     assert old.status_code == 400
-    assert api().post(VERIFY, {"token": second}, content_type="application/json").status_code == 204
+    assert api().post(VERIFY, {"token": second}, content_type="application/json").status_code == 200
 
 
 def test_consent_is_required_and_the_contact_is_rate_limited(flag_on):
@@ -323,8 +323,10 @@ def test_an_active_account_blocks_the_invite_but_not_the_decision(steward, flag_
     mail.outbox.clear()
     first.refresh_from_db()
     out = services.invite_registrant(actor=steward, req=first)
-    assert out == {"sent": False, "reason": "already_has_account"}
-    assert mail.outbox == [] and YouthAccount.objects.filter(participant=p).count() == 1
+    # They already sign in with the address they confirmed: no invite, a "confirmed" note instead.
+    assert out == {"sent": False, "reason": "already_signed_in"}
+    assert [m.subject for m in mail.outbox] == ["Your CAP-YEI PI 360 registration is confirmed"]
+    assert YouthAccount.objects.filter(participant=p).count() == 1
 
 
 def test_no_invite_for_an_unverified_address_or_an_undecided_request(steward, flag_on):
@@ -338,12 +340,12 @@ def test_no_invite_for_an_unverified_address_or_an_undecided_request(steward, fl
 
 
 def test_a_failed_mail_keeps_the_decision(steward, flag_on, monkeypatch):
-    from django.core import mail
+    from django.core.mail import EmailMultiAlternatives
 
     def boom(*a, **k):
         raise OSError("mail down")
 
-    monkeypatch.setattr(mail, "send_mail", boom)
+    monkeypatch.setattr(EmailMultiAlternatives, "send", boom)
     req = verified(email="e@example.org")
     r = api(steward).post(f"{URL}/{req.pk}/create", {"reason": "ok"})
     assert r.status_code == 200 and r.json()["invite"]["reason"] == "mail_failed"

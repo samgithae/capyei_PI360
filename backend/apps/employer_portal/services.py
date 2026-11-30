@@ -16,7 +16,6 @@ import uuid
 from datetime import timedelta
 
 from django.conf import settings
-from django.core import mail
 from django.db import transaction
 from django.utils import timezone
 
@@ -25,6 +24,7 @@ from apps.audit import services as audit
 from apps.configuration import services as configuration
 from apps.employers import services as employers
 from apps.identity import services as identity
+from apps.api import email as email_service
 from apps.referrals import services as referrals
 
 from .models import EmployerInvite, EmployerMember
@@ -318,14 +318,20 @@ def invite(
     )  # never the address or the token
     company = employers.brief_employers([employer_id]).get(employer_id, {}).get("name", "")
     link = f"{settings.FRONTEND_URL.rstrip('/')}/employer/activate#token={token}"
-    mail.send_mail(
-        "Your CAP-YEI PI 360 invitation",
-        f"Hello {name},\n\nYou have been invited to manage {company}'s opportunities and referrals "
-        f"on CAP-YEI Placement Intelligence 360.\nUse this link to choose a password. It works "
-        f"once and expires in {INVITE_DAYS} days.\n\n{link}\n\nIf you were not expecting this, "
-        f"ignore this message.",
-        None,
-        [wanted],
+    email_service.send(
+        to=wanted,
+        subject="Your CAP-YEI PI 360 invitation",
+        greeting=f"Hello {name}," if name else "Hello,",
+        paragraphs=[
+            f"You have been invited to manage {company or 'your company'}'s opportunities and "
+            "referrals on CAP-YEI Placement Intelligence 360.",
+            "Choose a password to switch your account on. You then sign in with this e-mail "
+            "address.",
+        ],
+        button="Choose my password",
+        link=link,
+        note=f"This link works once and expires in {INVITE_DAYS} days. If you were not "
+        "expecting this invitation, you can ignore this message.",
     )
     return _row(member)
 
