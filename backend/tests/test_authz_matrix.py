@@ -5,6 +5,7 @@ import pytest
 from django.test import Client
 from django.urls import URLPattern, URLResolver, get_resolver
 
+from apps.identity.catalogue import ADMIN_IMPLIED
 from apps.identity.defaults import DEFAULT_ROLES
 
 PUBLIC = "public"  # reachable without signing in
@@ -405,6 +406,8 @@ def test_anonymous(route, method, rule):
 @pytest.mark.parametrize("route,method,rule", CASES)
 def test_each_role(make_user, role, route, method, rule):
     allowed = {r["name"]: set(r["permissions"]) for r in DEFAULT_ROLES}[role]
+    if role == "Administrator":
+        allowed |= ADMIN_IMPLIED  # every staff permission, restricted ones included
     c = Client()
     c.force_login(make_user("u", role))
     status = call(c, method, route).status_code

@@ -187,6 +187,11 @@ export const MENU_SIDEBAR: MenuConfig = [
         permission: 'identity.view_users',
       },
       {
+        title: 'Roles',
+        path: '/administration/roles',
+        permission: 'identity.manage_roles',
+      },
+      {
         title: 'Access grants',
         path: '/administration/access-grants',
         permission: 'identity.manage_roles',

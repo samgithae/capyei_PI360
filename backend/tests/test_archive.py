@@ -37,7 +37,8 @@ def test_administrator_holds_every_steward_and_officer_permission(db, make_user)
     have = set(Role.objects.get(name="Administrator").permissions)
     for name in ("Data steward", "Placement officer"):
         assert set(Role.objects.get(name=name).permissions) <= have
-    assert "records.archive" in have and "referrals.approve" not in have
+    # Since 2026-11-30 the administrator can do every staff role's work (test_admin_all_roles).
+    assert "records.archive" in have and "referrals.approve" in have
 
 
 def test_bulk_archive_hides_audits_and_restores(admin, people):

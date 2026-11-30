@@ -55,7 +55,8 @@ def test_no_breakdown_while_the_flag_is_off(reader):
 def test_no_breakdown_without_the_permission(make_user):
     FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": True})
     people(6, 6, 6)
-    found, _ = table(make_user("plain", "Administrator"))
+    # M&E analysts read aggregates but not disability (Administrators now hold every permission).
+    found, _ = table(make_user("plain", "M&E analyst"))
     assert found is None
 
 

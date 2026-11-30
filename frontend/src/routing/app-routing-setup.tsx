@@ -7,6 +7,7 @@ import {
   YouthSettingsPage,
 } from '@/pages/admin/portal-settings-page';
 import { REFERENCE_KINDS, ReferencePage } from '@/pages/admin/reference-page';
+import { RolesPage } from '@/pages/admin/roles-page';
 import { UsersPage } from '@/pages/admin/users-page';
 import { CasePage } from '@/pages/cases/case-page';
 import { CasesPage } from '@/pages/cases/cases-page';
@@ -250,6 +251,7 @@ export function AppRoutingSetup() {
               path="/administration/access-grants"
               element={<AccessGrantsPage />}
             />
+            <Route path="/administration/roles" element={<RolesPage />} />
           </Route>
           <Route
             element={<RequirePermission permission="identity.view_users" />}
