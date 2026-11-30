@@ -31,6 +31,7 @@ import {
   useSelection,
 } from '@/components/shared/bulk';
 import { ExportButton } from '@/components/shared/export-button';
+import { SummaryStatCard } from '@/components/shared/info-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { AddYouth } from './add-youth';
@@ -76,6 +77,18 @@ const FILTERS = [
   'archived',
 ] as const;
 
+/** Headline counts above the table. They ignore the table's filters; scope is applied by the API. */
+function useYouthCount(status?: string) {
+  return useQuery({
+    queryKey: ['participant-count', status ?? 'all'],
+    queryFn: () =>
+      api<{ total: number }>(
+        `/participants?page_size=1${status ? `&status=${status}` : ''}`,
+      ),
+    select: (d) => d.total,
+  });
+}
+
 /** Youth directory. With a cohort chosen it doubles as the cohort roster (T-058). */
 export function DirectoryPage() {
   const { can } = useAuth();
@@ -85,6 +98,11 @@ export function DirectoryPage() {
   const showArchived = params.get('archived') === '1';
   const canEdit = can('participants.edit');
   const canArchive = can('records.archive');
+
+  const total = useYouthCount();
+  const active = useYouthCount('active');
+  const completed = useYouthCount('completed');
+  const withdrawn = useYouthCount('withdrawn');
 
   const options = useQuery({
     queryKey: ['participant-filters'],
@@ -119,7 +137,7 @@ export function DirectoryPage() {
     path: '/participants',
     noun: 'participant',
     nounPlural: 'participants',
-    queryKeys: ['participants'],
+    queryKeys: ['participants', 'participant-count'],
     onDone: selection.clear,
   });
   const qc = useQueryClient();
@@ -156,6 +174,13 @@ export function DirectoryPage() {
           </>
         }
       />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <SummaryStatCard label="Total youth" value={total.data} />
+        <SummaryStatCard label="Active" value={active.data} />
+        <SummaryStatCard label="Completed" value={completed.data} />
+        <SummaryStatCard label="Withdrawn" value={withdrawn.data} />
+      </div>
 
       {archive.dialog}
 

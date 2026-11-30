@@ -30,6 +30,7 @@ import {
   useSelection,
 } from '@/components/shared/bulk';
 import { ExportButton } from '@/components/shared/export-button';
+import { SummaryStatCard } from '@/components/shared/info-card';
 import { DialogShell } from '@/components/shared/modals';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
@@ -56,12 +57,30 @@ interface Page {
   results: Row[];
 }
 
+/** Headline counts above the table. They ignore the table's filters. */
+function useEmployerCount(status?: string) {
+  return useQuery({
+    queryKey: ['employer-count', status ?? 'all'],
+    queryFn: () =>
+      api<{ total: number }>(
+        `/employers?page_size=1${status ? `&status=${status}` : ''}`,
+      ),
+    select: (d) => d.total,
+  });
+}
+
 export function EmployersPage() {
   const { can } = useAuth();
   const nav = useNavigate();
   const [params, setParams] = useSearchParams();
   const [adding, setAdding] = useState(false);
   const offset = Number(params.get('offset') ?? 0);
+
+  const total = useEmployerCount();
+  const active = useEmployerCount('active');
+  const prospect = useEmployerCount('prospect');
+  const inactive = useEmployerCount('inactive');
+  const suspended = useEmployerCount('suspended');
 
   const options = useQuery({
     queryKey: ['employer-filters'],
@@ -96,7 +115,12 @@ export function EmployersPage() {
     path: '/employers',
     noun: 'employer',
     nounPlural: 'employers',
-    queryKeys: ['employers', 'opportunities', 'opportunity-count'],
+    queryKeys: [
+      'employers',
+      'employer-count',
+      'opportunities',
+      'opportunity-count',
+    ],
     onDone: selection.clear,
   });
 
@@ -115,6 +139,20 @@ export function EmployersPage() {
           )
         }
       />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <SummaryStatCard label="Total employers" value={total.data} />
+        <SummaryStatCard label="Active" value={active.data} />
+        <SummaryStatCard label="Prospects" value={prospect.data} />
+        <SummaryStatCard
+          label="Inactive or suspended"
+          value={
+            inactive.data !== undefined && suspended.data !== undefined
+              ? inactive.data + suspended.data
+              : undefined
+          }
+        />
+      </div>
 
       {adding && (
         <DialogShell
