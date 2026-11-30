@@ -388,6 +388,17 @@ export function OverviewPage() {
                   {...def('Referral conversion')}
                 />
               )}
+              {d.can.youth && (
+                <Stat
+                  icon={<Users className="size-5" />}
+                  tone="info"
+                  label="Open for opportunities"
+                  value={t.open_for_opportunities}
+                  note={`of ${t.registered} registered youth`}
+                  to={go('youth.open', 'Open for opportunities')}
+                  {...def('Open for opportunities')}
+                />
+              )}
               {d.can.employers && (
                 <Stat
                   icon={<Briefcase className="size-5" />}

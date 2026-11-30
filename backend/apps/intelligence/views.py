@@ -501,3 +501,172 @@ class ReferralFitView(APIView):
         if out is None:
             raise NotFound()
         return Response(out)
+
+
+def _availability_body(v: dict) -> dict:
+    return {**v, "set_at": v["set_at"].isoformat() if v["set_at"] else None}
+
+
+def _write_availability(request, participant_id, by):
+    from . import availability
+
+    data = request.data if isinstance(request.data, dict) else {}
+    if not isinstance(data.get("open"), bool):
+        raise serializers.ValidationError({"open": ["Say whether the youth is open or not."]})
+    try:
+        out = availability.change(
+            actor=request.user,
+            participant_id=participant_id,
+            open=data["open"],
+            reason=str(data.get("reason", "")),
+            by=by,
+        )
+    except availability.AvailabilityError as exc:
+        return _violation(exc)
+    return Response(_availability_body(out))
+
+
+class ParticipantAvailabilityView(APIView):
+    """Open for opportunities, as staff see and correct it. Changing it needs a reason."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"GET": "participants.view", "PUT": "participants.edit"}
+
+    def _checked(self, request, pk):
+        from apps.participants import services as participants
+
+        if participants.find_active(pk) is None or not participants.is_visible(request.user, pk):
+            raise NotFound()
+
+    @extend_schema(operation_id="participant_availability", responses={200: dict(type="object")})
+    def get(self, request, pk):
+        from . import availability
+
+        self._checked(request, pk)
+        return Response(
+            _availability_body(availability.read(pk, services.setting("availability.stale_days")))
+        )
+
+    @extend_schema(operation_id="participant_availability_set", request=dict, responses={200: dict})
+    def put(self, request, pk):
+        self._checked(request, pk)
+        return _write_availability(request, pk, "officer")
+
+
+class YouthAvailabilityView(APIView):
+    """The youth's own choice. No reason is needed."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"GET": "youth.self_service", "PUT": "youth.self_service"}
+
+    def _own(self, request):
+        from django.apps import apps as django_apps
+
+        account = (
+            django_apps.get_model("portal", "YouthAccount")
+            .objects.filter(user=request.user, user__is_active=True)
+            .first()
+        )
+        if account is None:
+            raise NotFound()
+        return account.participant_id
+
+    @extend_schema(operation_id="youth_availability", responses={200: dict(type="object")})
+    def get(self, request):
+        from . import availability
+
+        return Response(_availability_body(availability.read(self._own(request))))
+
+    @extend_schema(operation_id="youth_availability_set", request=dict, responses={200: dict})
+    def put(self, request):
+        return _write_availability(request, self._own(request), "youth")
+
+
+def _visible_youth(request, pk):
+    from apps.participants import services as participants
+
+    if participants.find_active(pk) is None or not participants.is_visible(request.user, pk):
+        raise NotFound()
+
+
+def _assessment_call(fn, **kwargs):
+    from . import assessments
+
+    try:
+        return Response(fn(**kwargs))
+    except assessments.AssessmentError as exc:
+        return _violation(exc)
+
+
+class ParticipantAssessmentsView(APIView):
+    """The competency assessments of one youth: history, the draft and the instrument."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"GET": "ydm.view"}
+
+    @extend_schema(operation_id="participant_assessments", responses={200: dict(type="object")})
+    def get(self, request, pk):
+        from . import assessments
+
+        _visible_youth(request, pk)
+        return Response(assessments.read(pk))
+
+
+class ParticipantAssessmentDraftView(APIView):
+    permission_classes = [HasPermission]
+    required_permission = {"PUT": "ydm.assess", "DELETE": "ydm.assess"}
+
+    @extend_schema(operation_id="participant_assessment_draft", request=dict, responses={200: dict})
+    def put(self, request, pk):
+        from . import assessments
+
+        _visible_youth(request, pk)
+        data = request.data if isinstance(request.data, dict) else {}
+        return _assessment_call(
+            assessments.save_draft, actor=request.user, participant_id=pk,
+            scores=data.get("scores", {}), assessed_on=data.get("assessed_on"),
+            comment=data.get("comment", ""),
+        )  # fmt: skip
+
+    @extend_schema(operation_id="participant_assessment_draft_discard", responses={204: None})
+    def delete(self, request, pk):
+        from . import assessments
+
+        _visible_youth(request, pk)
+        assessments.discard_draft(actor=request.user, participant_id=pk)
+        return Response(status=204)
+
+
+class ParticipantAssessmentSubmitView(APIView):
+    permission_classes = [HasPermission]
+    required_permission = {"POST": "ydm.assess"}
+
+    @extend_schema(
+        operation_id="participant_assessment_submit", request=None, responses={200: dict}
+    )
+    def post(self, request, pk):
+        from . import assessments
+
+        _visible_youth(request, pk)
+        return _assessment_call(assessments.submit, actor=request.user, participant_id=pk)
+
+
+class AssessmentCorrectView(APIView):
+    permission_classes = [HasPermission]
+    required_permission = {"POST": "ydm.assess"}
+
+    @extend_schema(operation_id="assessment_correct", request=dict, responses={200: dict})
+    def post(self, request, pk):
+        from . import assessments
+        from .models import Assessment
+
+        found = Assessment.objects.filter(pk=pk).values_list("participant_id", flat=True).first()
+        if found is None:
+            raise NotFound()
+        _visible_youth(request, found)
+        data = request.data if isinstance(request.data, dict) else {}
+        return _assessment_call(
+            assessments.correct, actor=request.user, assessment_id=pk,
+            scores=data.get("scores", {}), reason=str(data.get("reason", "")),
+            assessed_on=data.get("assessed_on"), comment=data.get("comment", ""),
+        )  # fmt: skip

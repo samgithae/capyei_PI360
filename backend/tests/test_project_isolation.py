@@ -56,7 +56,11 @@ def test_the_role_is_a_placement_officer_limited_to_assigned_scope(db, make_user
     by = {r["name"]: r for r in DEFAULT_ROLES}
     role = Role.objects.get(name="Project officer")
     assert role.scope_mode == "assigned" and role.active and role.is_system
-    assert set(role.permissions) == set(by["Placement officer"]["permissions"])
+    # the same permissions, except assessments (D-075: Placement officers and Administrators only)
+    assert set(role.permissions) == set(by["Placement officer"]["permissions"]) - {
+        "ydm.view",
+        "ydm.assess",
+    }
     assert "ydm.assess" not in role.permissions  # B14/B16: not for Project officers
     assert not any(p.startswith("exports.identifiable") for p in role.permissions)  # C-2: a grant
 

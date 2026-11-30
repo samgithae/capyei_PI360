@@ -24,6 +24,7 @@ export interface Dashboard {
     conversion: number | null;
     active_employers: number;
     open_opportunities: number;
+    open_for_opportunities: number;
     median_days_to_placement: number | null;
     follow_ups: { due: number; overdue: number } | null;
   };

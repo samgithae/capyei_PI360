@@ -20,6 +20,12 @@ class Setting:
 
 REGISTRY = [
     Setting(
+        "availability.stale_days", "A", "Days before an availability choice is called old", "days",
+        180, 30,
+        "An Open for opportunities choice not changed for this long is listed as old. It never "
+        "expires by itself and is never switched off.",
+    ),
+    Setting(
         "support.unsuccessful", "A", "Unsuccessful referrals before a flag", "referrals", 2, 1,
         "A youth with this many unsuccessful referrals in the window below is flagged.",
     ),

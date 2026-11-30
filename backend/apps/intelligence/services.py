@@ -487,13 +487,22 @@ def suggest_youth(opportunity_id, visible_ids, today: date, limit: int = 50) -> 
     base["employer_quality"] = quality
     if version is None:
         return {**base, "available": False, "reason": "No compatibility rule is active yet."}
+    from . import assessments, availability
+
     referred = referrals.referred_participant_ids(opportunity_id)
-    ids = [i for i in visible_ids if i not in referred]
+    visible = [i for i in visible_ids if i not in referred]
+    closed = availability.closed_ids(visible)  # not open for opportunities (D-073)
+    ids = [i for i in visible if i not in closed]
     youth = participants.capability_snapshots(ids)
     rows = []
     for pid, y in youth.items():
         a = compatibility.assess(version.definition, opp, y["snapshot"], today)
         rows.append({"participant_id": pid, "name": y["name"], **a})
+    # B-COMP: shown beside the match, never scored or used to filter until a weight is approved
+    # (D-076). No assessment is simply "none", never a gap.
+    competency = assessments.latest([r["participant_id"] for r in rows])
+    for r in rows:
+        r["competency"] = competency.get(str(r["participant_id"]))
     rows.sort(
         key=lambda r: (
             compatibility.GROUP_ORDER[r["group"]],
@@ -511,7 +520,12 @@ def suggest_youth(opportunity_id, visible_ids, today: date, limit: int = 50) -> 
         "rule": {"id": str(version.pk), "version": version.number},
         "weights_pending": any(r["weights_pending"] for r in rows),
         "requirements": len(opp["requirements"]),
-        "counts": {**counts, "no_data": len(ids) - len(youth), "visible": len(ids)},
+        "counts": {
+            **counts,
+            "no_data": len(ids) - len(youth),
+            "visible": len(ids),
+            "closed": len(closed),
+        },
         "suggestions": rows[:limit],
         "truncated": len(rows) > limit,
     }
@@ -920,3 +934,21 @@ def review_support(*, actor, participant, outcome: str, note: str = "", flags=()
             object_id=participant.pk,
             after={"outcome": outcome, "note": note, "review": str(r.pk)},
         )
+
+
+# ---- Open for opportunities (D-073) -----------------------------------------------------------
+
+
+def open_for_opportunities(participant_ids) -> set:
+    """The youth, among those given, who are open for opportunities."""
+    from . import availability
+
+    return {pid for pid, v in availability.effective(participant_ids).items() if v["open"]}
+
+
+def stale_availability(participant_ids) -> set:
+    """Youth whose Open choice has not been changed for ``availability.stale_days`` days."""
+    from . import availability
+
+    days = setting("availability.stale_days")
+    return {pid for pid, v in availability.effective(participant_ids, days).items() if v["stale"]}

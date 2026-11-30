@@ -22,8 +22,8 @@ definitions) was approved as written on 30 Nov 2026, so no metric is labelled *w
 - New tile: *Follow-ups due* (open check-ins that are overdue or due within the next few days),
   shown only to people who may view placements.
 - Every tile shows its definition, with "Working definition" while it is not approved.
-- "Open for opportunities" (a youth availability flag) is not built because the flag (B9 to B12) is
-  not. The existing *Open opportunities* tile counts employer vacancies, which is a different thing.
+- New tile: *Open for opportunities* counts youth who are open for new opportunities (D-073). The
+  existing *Open opportunities* tile counts employer vacancies, which is a different thing.
 
 **Reports (NEW-064)**: already built before this release (project scorecard, retention at the
 configured check-in points with changed-employer and self-employed splits, referral conversion,
@@ -40,8 +40,8 @@ export and CV. The bulk import writes one summary event with counts only.
 |---|---|---|---|
 | 1 | Officer A cannot reach Project B youth | `tests/test_project_isolation.py` (404 on youth endpoints, list excludes); `tests/test_dashboard_project.py` (dashboard filter cannot widen scope) | API covered; no UI e2e |
 | 2 | Shared youth visible to both officers | `test_each_officer_sees_their_project_and_the_shared_youth` | API covered |
-| 3 | Mandatory mismatch not made eligible by a rating | needs NEW-030 (B-COMP, B18) | **Not built** |
-| 4 | Not "open for opportunities" is excluded from suggestions | needs the availability flag | **Not built** |
+| 3 | Mandatory mismatch not made eligible by a rating | `tests/test_assessments.py::test_competency_is_shown_beside_the_match_but_never_changes_it` | API covered |
+| 4 | Not "open for opportunities" is excluded from suggestions | `tests/test_availability.py::test_closed_youth_are_left_out_of_suggestions` | API covered |
 | 5 | Changing employer makes a new episode | `test_a_second_placement_is_a_new_row`, `placements.episode_of` | API covered |
 | 6 | Too little feedback: no unsupported rating | `test_under_the_minimum_says_insufficient_evidence` | API covered |
 | 7 | A youth cannot see another youth's assessment or notes | portal 404 tests in `test_youth_portal.py`, `test_youth_placements.py` | API covered, to be re-checked |

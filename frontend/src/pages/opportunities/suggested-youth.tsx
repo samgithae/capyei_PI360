@@ -30,6 +30,7 @@ interface Suggestion {
   checked: number;
   preferred_met: number;
   preferred_total: number;
+  competency: { total: number | null; answered: number; of: number } | null;
   coverage: number | null;
   checks: Check[];
   missing: string[];
@@ -167,6 +168,9 @@ export function SuggestedYouth({
             . This is a suggestion only: you decide who to refer.{' '}
             {q.data.counts?.no_data
               ? `${q.data.counts.no_data} of ${q.data.counts.visible} youth have no skills, qualifications or experience recorded, so they are not ranked.`
+              : ''}{' '}
+            {q.data.counts?.closed
+              ? `${q.data.counts.closed} youth are closed for opportunities and are not shown.`
               : ''}
           </p>
           {q.data.employer_quality?.warning && (
@@ -281,6 +285,11 @@ export function SuggestedYouth({
                         Meets {s.met} of {s.checked}
                       </span>
                     )}
+                    <span className="text-sm text-muted-foreground">
+                      {s.competency && s.competency.total !== null
+                        ? `Competency ${s.competency.total.toFixed(1)} of 5 (${s.competency.answered} of ${s.competency.of} criteria)`
+                        : 'No competency assessment'}
+                    </span>
                     {s.preferred_total > 0 && (
                       <span className="text-sm text-muted-foreground">
                         Preferred: {s.preferred_met} of {s.preferred_total}

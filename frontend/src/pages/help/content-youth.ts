@@ -140,6 +140,7 @@ export const YOUTH_GUIDES: Guide[] = [
       'Open My dashboard. The four numbers show how many opportunities you were referred to, and how many reached interview, selection and placement.',
       'Latest opportunity shows the most recent one and the five steps: Referred, Under review, Interview, Selected, Placed. Ticked steps are done; the bold one is where you are now.',
       'Choose My opportunities for the full list, then open one to see what it is, when it starts or closes, and the dates each step happened.',
+      'Near the top of My opportunities, Open for new opportunities says whether your officer may suggest you for new jobs. Use the button to stop or start it. It stays open even when you have a job, unless you close it. It never cancels referrals you already have.',
       'A status of Not selected or Withdrawn means that opportunity has ended. It stays in your list so you can see your history.',
       'When an interview is set up, a Your interview box appears on that opportunity with the date, place and anything to bring.',
       'Updates on My dashboard lists each step reached and any interview details added. Choose Mark as read once you have seen them.',

@@ -32,6 +32,7 @@ const dash = (o: object = {}) => ({
     conversion: 50,
     active_employers: 1,
     open_opportunities: 1,
+    open_for_opportunities: 3,
     median_days_to_placement: null,
     follow_ups: { due: 3, overdue: 1 },
   },

@@ -123,7 +123,8 @@ DEFAULT_ROLES = [
         "description": "Works a caseload within assigned scope.",
         "scope_mode": "assigned",
         "active": True,
-        "permissions": list(PLACEMENT_OFFICER),
+        # D-075: Administrators and Placement officers record assessments, Project officers do not.
+        "permissions": [*PLACEMENT_OFFICER, "ydm.view", "ydm.assess"],
     },
     {
         "name": "Project officer",

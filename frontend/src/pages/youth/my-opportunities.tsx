@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import type { Journey, JourneyDetail } from './journey';
+import { MyAvailability } from './my-availability';
 import { StepTracker } from './step-tracker';
 
 /** Every opportunity the learner has been referred to. */
@@ -37,6 +38,7 @@ export function MyOpportunitiesPage() {
         crumbs={[{ label: 'My opportunities' }]}
         title="My opportunities"
       />
+      <MyAvailability />
       {q.data.items.length === 0 ? (
         <EmptyState
           title="No opportunities yet"

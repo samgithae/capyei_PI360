@@ -193,3 +193,82 @@ class SupportReview(models.Model):
 
     def __str__(self):
         return f"review:{self.participant_id}:{self.outcome}"
+
+
+class Availability(models.Model):
+    """Whether a youth is open for opportunities (D-073). Only an explicit choice is stored. A
+    youth with no row follows the default: open, whatever their employment. The latest change wins
+    and says who made it and why. It never expires; old choices are reported instead."""
+
+    YOUTH, OFFICER = "youth", "officer"
+    SOURCES = [(YOUTH, "The youth"), (OFFICER, "An officer")]
+
+    participant_id = models.UUIDField(primary_key=True)  # by id: Participants owns the youth
+    open = models.BooleanField()
+    set_by = models.CharField(max_length=7, choices=SOURCES)
+    set_by_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    reason = models.CharField(max_length=300, blank=True)
+    set_at = models.DateTimeField()
+
+    def __str__(self):
+        return f"{self.participant_id}: {'open' if self.open else 'closed'}"
+
+
+class Assessment(models.Model):
+    """A trainer competency assessment of one youth (D-074, D-075). Draft while being filled in,
+    submitted once it counts, superseded when a correction replaces it. A submitted assessment is
+    never edited: a correction is a new row that points back at the one it replaces."""
+
+    DRAFT, SUBMITTED, SUPERSEDED = "draft", "submitted", "superseded"
+    STATUSES = [(DRAFT, "Draft"), (SUBMITTED, "Submitted"), (SUPERSEDED, "Superseded")]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    participant_id = models.UUIDField(db_index=True)  # by id: Participants owns the youth
+    template = models.CharField(max_length=20)
+    round = models.PositiveIntegerField(default=0)  # set on submit; a correction keeps it
+    status = models.CharField(max_length=10, choices=STATUSES, default=DRAFT)
+    assessed_on = models.DateField()
+    assessor = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    comment = models.TextField(blank=True)  # staff only; a youth never sees it
+    supersedes = models.OneToOneField(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="replaced_by"
+    )
+    reason = models.CharField(max_length=300, blank=True)  # why a correction was made
+    submitted_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-assessed_on", "-created_at"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["participant_id"],
+                condition=Q(status="draft"),
+                name="one_draft_assessment_per_youth",
+            )
+        ]
+
+    def __str__(self):
+        return f"assessment:{self.participant_id}:{self.status}"
+
+
+class AssessmentScore(models.Model):
+    assessment = models.ForeignKey(Assessment, on_delete=models.CASCADE, related_name="scores")
+    criterion = models.CharField(max_length=40)
+    value = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["assessment", "criterion"], name="one_score_per_criterion"
+            ),
+            models.CheckConstraint(
+                condition=Q(value__gte=1, value__lte=5), name="score_between_1_and_5"
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.criterion}={self.value}"

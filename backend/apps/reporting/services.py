@@ -15,6 +15,7 @@ from statistics import median
 
 from apps.api.access import has_permission
 from apps.employers import services as employers
+from apps.intelligence import services as intelligence
 from apps.participants import services as participants
 from apps.placements import services as placements
 from apps.referrals import services as referrals
@@ -38,6 +39,7 @@ METRICS = [
     ("Referred", "A youth with at least one submitted referral (a draft is not a referral).", True),
     ("Referral conversion", "Of referrals submitted in the period, the share that reached Placed.", True),
     ("Active employer", "An employer with status Active that is not archived.", True),
+    ("Open for opportunities", "A youth who is open to being suggested for jobs. Youth are open unless they have chosen otherwise (the youth or an officer, with a reason).", True),
     ("Open opportunity", "An opportunity with status Open that is not archived.", True),
     ("Overdue referral", "A referral still in progress with no movement for the number of days set in Rules.", True),
     ("Time to placement", "Median days from submission to the Placed stage, for referrals placed in the period.", True),
@@ -136,6 +138,11 @@ def _universe(user, days, today, project="") -> dict:
     sets["youth.referred"] = ("youth", sorted(referred, key=str))
     sets["youth.not_referred"] = ("youth", sorted(ids - referred, key=str))
     sets["youth.placed"] = ("youth", sorted(placed, key=str))
+    sets["youth.open"] = ("youth", sorted(intelligence.open_for_opportunities(ids), key=str))
+    sets["youth.availability_stale"] = (
+        "youth",
+        sorted(intelligence.stale_availability(ids), key=str),
+    )
     for g, _ in GENDERS:
         sets[f"youth.placed.gender.{g}"] = (
             "youth",
@@ -348,6 +355,11 @@ def dashboard(user, *, period="90", project="", today=None) -> dict:
             "Registered youth never referred",
             "not yet put forward for anything",
         ),  # fmt: skip
+        (
+            "youth.availability_stale",
+            "Old availability choices",
+            "open for opportunities, not changed for a long time",
+        ),  # fmt: skip
     ):
         if _n(s, key):
             alerts.append({"key": key, "label": label, "hint": hint, "count": _n(s, key)})
@@ -371,6 +383,7 @@ def dashboard(user, *, period="90", project="", today=None) -> dict:
             "referred": _n(s, "youth.referred"),
             "submitted": submitted,
             "conversion": _pct(converted, submitted),
+            "open_for_opportunities": _n(s, "youth.open"),
             "active_employers": _n(s, "employers.active"),
             "open_opportunities": _n(s, "opportunities.open"),
             "median_days_to_placement": median(waits) if waits else None,
