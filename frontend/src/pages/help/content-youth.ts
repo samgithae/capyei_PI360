@@ -163,6 +163,7 @@ export const YOUTH_GUIDES: Guide[] = [
       'When a job has ended, a short form asks how it was for you. Choose a rating from 1 to 5 and, if you want, write a comment. You can send it once; after that it is shown but cannot be changed.',
       'Your comment is kept private to the CAP-YEI team. Staff cannot change what you wrote.',
       'If you have changed jobs or stopped working, choose "I changed jobs" and add a short note if you like. A staff member checks it and updates your record. Nothing changes until they do.',
+      'Right after you send it, a form opens for the job you left. Rate how it was, with an optional comment. You do not have to wait for staff to end the job.',
       'You can tell us once a day.',
     ],
     why: 'Your feedback helps CAP-YEI see which employers treat young people well.',

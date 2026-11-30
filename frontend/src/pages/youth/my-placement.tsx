@@ -62,7 +62,9 @@ export function MyPlacementPage() {
               {p.can_give_feedback && <ExitFeedbackForm placementId={p.id} />}
             </DataCard>
           ))}
-          <JobChangeCard />
+          <JobChangeCard
+            leaving={placements.filter((p) => p.can_rate_leaving)}
+          />
         </>
       )}
     </div>

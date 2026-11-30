@@ -35,3 +35,20 @@ def _fresh_throttle_counters():
     from django.core.cache import cache
 
     cache.clear()
+
+
+def pytest_configure(config):
+    config.addinivalue_line(
+        "markers", "audit_truncate: the test switches the audit TRUNCATE trigger off for its flush"
+    )
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_teardown(item, nextitem):
+    """Turn the audit TRUNCATE trigger back on after a test that had to switch it off."""
+    yield
+    if item.get_closest_marker("audit_truncate"):
+        from django.db import connection
+
+        with item.funcargs["django_db_blocker"].unblock(), connection.cursor() as c:
+            c.execute("ALTER TABLE audit_auditevent ENABLE TRIGGER audit_no_truncate")

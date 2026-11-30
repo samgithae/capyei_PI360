@@ -267,4 +267,33 @@ for _code, _name, _lo, _hi in (
 from apps.intelligence import initial_rules  # noqa: E402
 
 initial_rules.load()
+# NEW-067: two project officers, a youth in both projects and one assessed youth, for the
+# browser tests of UAT scenarios 1, 2, 7 and 10. Synthetic.
+from apps.configuration.models import Project as _Project  # noqa: E402
+from apps.intelligence import assessments as _assessments  # noqa: E402
+from apps.intelligence.models import Assessment  # noqa: E402
+
+for _name, _code in (("dev.po1", "P1"), ("dev.po2", "P2")):
+    _u = User.objects.filter(username=_name).first()
+    if _u is None:
+        _u = User.objects.create_user(_name, f"{_name}@example.org", f"{_name}-password-1")
+        services.assign_role(actor=None, user=_u, role=Role.objects.get(name="Project officer"))
+    services.set_scopes(
+        actor=None, user=_u, scopes=[("project", str(_Project.objects.get(code=_code).pk))]
+    )
+if not ParticipantEnrollment.objects.filter(source_enrollment_no="SH1").exists():
+    _sh = Participant.objects.create(full_name_source="Shared Sam", gender="male")
+    for _n in ("1", "2"):
+        _cc = CohortCourse.objects.get(cohort__code=f"K{_n}")
+        ParticipantEnrollment.objects.create(
+            participant=_sh, cohort_course=_cc, project=_cc.cohort.project,
+            institution=inst, source_enrollment_no=f"SH{_n}",
+        )  # fmt: skip
+_assessed = Participant.objects.get(enrollments__source_enrollment_no="E20")
+_admin = User.objects.get(username="dev.admin")
+if not Assessment.objects.filter(participant_id=_assessed.pk).exists():
+    _assessments.save_draft(
+        actor=_admin, participant_id=_assessed.pk, scores={"time.regular": 5, "time.punctual": 4}
+    )
+    _assessments.submit(actor=_admin, participant_id=_assessed.pk)
 print("seeded")

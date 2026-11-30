@@ -297,6 +297,12 @@ def add_feedback(*, actor, employer, data):
     return row
 
 
+def has_exit_rating(placement_id) -> bool:
+    return EmployerFeedback.objects.filter(
+        placement_id=placement_id, source=EmployerFeedback.EXIT_FORM
+    ).exists()
+
+
 def add_exit_rating(*, actor, employer_id, placement_id, rating, given_on):
     """The youth's exit rating of a job counts as one piece of youth feedback about that employer
     (D-079: exit feedback feeds employer indicators). One per placement; it carries the rating

@@ -45,6 +45,7 @@ export interface MyPlacement {
     running: boolean;
     exit_feedback: { rating: number; comment: string; given_on: string } | null;
     can_give_feedback: boolean;
+    can_rate_leaving: boolean;
   }[];
   referrals: {
     id: string;

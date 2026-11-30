@@ -128,4 +128,18 @@ describe('MyPlacementPage', () => {
       note: 'Moved to Beta',
     });
   });
+
+  it('offers a rating for the running job after "I changed jobs"', async () => {
+    api.mockResolvedValue({
+      referrals: [],
+      placements: [row({ can_rate_leaving: true })],
+    });
+    post.mockResolvedValue({ reported: true });
+    show();
+    await screen.findByText('I changed jobs');
+    expect(screen.queryByText('How was this job for you?')).toBeNull();
+    fireEvent.click(screen.getByText('I changed jobs'));
+    expect(await screen.findByText('How was this job for you?')).toBeTruthy();
+    expect(screen.getByText(/the job you left: Cashier at Acme/)).toBeTruthy();
+  });
 });

@@ -383,6 +383,7 @@ def exit_feedback(*, user, placement_id, rating, comment="") -> dict:
             comment=comment,
             assisted=False,
             confidential=bool(tunables.get("exit.confidential_default", 1)),
+            allow_running=True,  # the youth's own job; "I changed jobs" comes before staff end it
         )
     except placements.PlacementError as exc:
         raise PortalError("exit_feedback", str(exc)) from exc

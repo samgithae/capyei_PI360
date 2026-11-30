@@ -320,7 +320,19 @@ def test_matching_and_reporting_inputs_expose_every_county_and_sector(c, places)
 
 
 @pytest.mark.django_db(transaction=True)
-def test_migration_carries_single_values_forward_and_invents_nothing():
+@pytest.mark.audit_truncate
+def test_migration_carries_single_values_forward_and_invents_nothing(django_db_blocker):
+    """A transactional test is flushed (TRUNCATE) afterwards, which the append-only audit trigger
+    blocks (SEC-09). The trigger is switched off just before that flush and back on by
+    ``pytest_runtest_teardown`` in conftest.py, so the guarantee holds for every other test."""
+    try:
+        _check_migration()
+    finally:
+        with connection.cursor() as c:
+            c.execute("ALTER TABLE audit_auditevent DISABLE TRIGGER audit_no_truncate")
+
+
+def _check_migration():
     before = [("employers", "0006_requirement_min_grade")]
     after = [("employers", "0009_drop_single_county_sector")]
     executor = MigrationExecutor(connection)

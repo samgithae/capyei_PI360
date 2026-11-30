@@ -388,6 +388,24 @@ def share_exit_rating(*, actor, feedback, **_):
     )
 
 
+def backfill_exit_ratings(*, apply: bool = False) -> dict:
+    """One-off: give older exit ratings (made before they fed employer indicators) the same
+    youth-feedback entry newer ones get. Safe to run again: one entry per placement, and a
+    placement whose employer is unlinked is skipped. Counts only, no names. ``apply=False`` is a
+    dry run."""
+    todo = skipped = 0
+    for fb in placements.all_exit_feedback():
+        done = employers.has_exit_rating(fb.placement_id)
+        employer_id = placements.employer_id_of(fb.placement_id)
+        if done or employer_id is None:
+            skipped += 1
+            continue
+        todo += 1
+        if apply:
+            share_exit_rating(actor=None, feedback=fb)
+    return {"to_add": todo, "skipped": skipped, "applied": apply}
+
+
 def _exit_feedback(user, placement_id):
     fb = placements.exit_feedback_of(placement_id)
     if fb is None:

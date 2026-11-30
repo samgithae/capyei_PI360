@@ -151,7 +151,5 @@ def test_competency_adds_admin_set_points_to_the_ranking_only(admin, sworld):
     assert row("A Strong")["competency_points"] == 10  # B18: 10% of the fit, set by default
     assert row("A Strong")["score"] == 100  # the fit score itself is never changed
     assert row("B Partial")["competency_points"] == 0  # no assessment adds and takes nothing
-    RuleSetting.objects.update_or_create(
-        key="matching.competency_weight", defaults={"value": "0"}
-    )
+    RuleSetting.objects.update_or_create(key="matching.competency_weight", defaults={"value": "0"})
     assert row("A Strong")["competency_points"] == 0  # 0 = shown beside the match only

@@ -7,6 +7,8 @@ export const USERS = {
   steward: { username: 'dev.steward', password: 'dev-steward-password-1' },
   officer: { username: 'dev.officer', password: 'dev-officer-password' },
   manager: { username: 'dev.viewer', password: 'dev-viewer-password-1' },
+  po1: { username: 'dev.po1', password: 'dev.po1-password-1' },
+  po2: { username: 'dev.po2', password: 'dev.po2-password-1' },
   youth: {
     username: 'portal.youth@example.org',
     password: 'dev-youth-password-2',

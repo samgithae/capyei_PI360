@@ -731,6 +731,8 @@ def for_enrollments(enrollment_ids) -> list[dict]:
                 if fb
                 else None,
                 "can_give_feedback": p.end_date is not None and fb is None,
+                # a youth who says they have left a job can rate it before staff end it
+                "can_rate_leaving": p.end_date is None and fb is None,
             }
         )
     return out
@@ -844,13 +846,19 @@ def exit_feedback_of(placement_id):
     return ExitFeedback.objects.filter(placement_id=placement_id).first()
 
 
+def all_exit_feedback():
+    """Every exit feedback record, oldest first (used by the one-off back-fill)."""
+    return list(ExitFeedback.objects.order_by("given_on", "pk"))
+
+
 @transaction.atomic
 def record_exit_feedback(
-    *, actor, placement_id, rating, comment="", assisted=True, confidential=True, given_on=None
+    *, actor, placement_id, rating, comment="", assisted=True, confidential=True, given_on=None,
+    allow_running=False,
 ) -> ExitFeedback:
     """One per ended episode. The comment and its text are never written to the audit trail."""
     p = Placement.objects.select_for_update().get(pk=placement_id)
-    if p.end_date is None:
+    if p.end_date is None and not allow_running:
         raise PlacementError("Exit feedback can be recorded only after the placement has ended.")
     if ExitFeedback.objects.filter(placement=p).exists():
         raise PlacementError("Exit feedback has already been recorded for this placement.")
