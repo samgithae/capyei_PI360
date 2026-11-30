@@ -60,6 +60,10 @@ CAP-YEI and the DPO answered Part A of the decision pack (passed on by the user 
 | 32 | Does the youth consent notice (version `2026-11-v1`) need a new version that covers N1 to N8? Every youth would then be asked again. | `CONSENT_TEXT` in `backend/apps/portal/services.py` | |
 | 33 | Subject rights: may a youth see their own trainer assessments and the availability history? | policy | |
 | 34 | Is a full data-protection impact assessment required for these additions under the Kenya Data Protection Act? | policy | |
+| 35 | Staff notifications and the daily digest (30 Nov 2026). A new store (`Notification`, `Preference`, `DigestRun`) holds, per staff member, a short title, a link and a read time. Titles name a youth at most (for example "Referral of Test Youth: interview set"); they never hold notes, comments, disability or contact details. Duplicate and data-quality notices name no one. Is this a lawful and proportionate use of staff data? | `backend/apps/notifications/`, `docs/capyei-notifications-plan.md` | |
+| 36 | Retention of notifications: deleted after 30 days by the 05:30 job (`purge_notifications`). Is 30 days right, and is the daily digest log (one row per person per day) also covered? | `purge_notifications` | |
+| 37 | The daily digest e-mail goes to the staff login address, Monday to Friday 06:00 Africa/Nairobi, counts only, no names, one link. Urgent items (for example a failed audit-chain check) are also e-mailed with a title and link only. Is e-mail an acceptable channel for this, and may staff opt out of the digest (they can)? | `notifications/digest.py` | |
+| 38 | A person is told only about youth, projects and employers they may already see; Administrators are told everything. Confirm the scope rule and the tests (`tests/test_notifications.py`). | `notify.notify`, `access.holders` | |
 
 ## 3. Safeguards the developers will build regardless of the answers
 - **Feature flags off by default** for self-registration, disability, salary and youth-visible ratings.

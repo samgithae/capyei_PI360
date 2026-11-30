@@ -35,7 +35,7 @@ export const STAFF_GUIDES: Guide[] = [
       'Mark all read clears the count. See all notifications shows the full list for the last 30 days.',
       'You are told about youth in your own projects only. Administrators are told about everything.',
       'An item clears itself when the work is done, for example when a flagged youth is marked reviewed or a sign-up is decided.',
-      'You are also told when an employer moves one of your referrals or sets an interview, when an employer asks to open an opportunity or a new employer user joins, when an import waits for approval or has finished, and when an employer review is opened. Administrators also see new accounts, role changes, lock-outs, rule versions sent for approval and retention rules that need approving.',
+      'You are also told when an employer moves one of your referrals or sets an interview, when an employer asks to open an opportunity or a new employer user joins, when an import waits for approval or has finished, and when an employer review is opened. If you review duplicates or data quality, you are told when new possible duplicates appear, when a fix made in PI 360 is waiting for the MIS, and when an import disagrees with such a fix; the notice names no one and clears when the queue is empty. Administrators also see new accounts, role changes, lock-outs, rule versions sent for approval and retention rules that need approving.',
       'At the bottom of the Notifications page, switch off the groups you do not need. Security alerts and urgent items cannot be switched off. An urgent item, such as a failed audit-log check, is also e-mailed to you.',
     ],
     why: 'A notice names the youth and says what happened. Notes, comments and contact details are never shown in it; open the record to see them.',
@@ -51,7 +51,7 @@ export const STAFF_GUIDES: Guide[] = [
     to: { path: '/notifications', label: 'Open notifications' },
     steps: [
       'Every Monday to Friday at 06:00 (Nairobi time) you get one e-mail at your login address, only if something is waiting for you.',
-      'It lists counts only, for example "6 youth need review, 2 sign-ups waiting, 4 follow-ups overdue". It never names a youth.',
+      'It lists counts only, for example "6 youth need review, 2 sign-ups waiting, 4 follow-ups overdue, 3 possible duplicates, 2 MIS fixes waiting". It never names a youth.',
       'The same line appears in the bell as Daily summary. Choose it to open the e-mail link target and work through the lists.',
       'To stop the e-mail, switch off the summary e-mail at the bottom of the Notifications page. The Daily summary in the bell stays.',
       'Nothing is sent on Saturday or Sunday, or when nothing is waiting.',

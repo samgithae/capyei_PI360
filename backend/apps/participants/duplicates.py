@@ -14,6 +14,7 @@ from itertools import combinations
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
+from apps.api import notify
 from apps.audit import services as audit
 from apps.configuration import services as configuration
 
@@ -132,6 +133,8 @@ def scan(*, actor=None, only=None) -> dict:
                 cand.score, cand.reasons = score, reasons
                 cand.save(update_fields=["score", "reasons"])
         result = {"pairs": len(pairs), "new": new}
+        if new:
+            _tell_stewards(pairs.keys())
         if actor is not None:
             audit.record(
                 actor=actor,
@@ -144,6 +147,30 @@ def scan(*, actor=None, only=None) -> dict:
 
 
 # --- queue decisions -----------------------------------------------------------
+
+
+def _tell_stewards(pair_ids) -> None:
+    """New candidate pairs: the people who review duplicates in those youths' projects, and the
+    Administrators, are told once. The notice carries no names; it links to the queue."""
+    ids = {i for pair in pair_ids for i in pair}
+    projects = {
+        str(i)
+        for i in ParticipantEnrollment.objects.filter(participant_id__in=ids).values_list(
+            "project_id", flat=True
+        )
+    }
+    notify.notify(
+        "duplicate", title="Possible duplicate records are waiting", link="/duplicates",
+        permission="duplicates.review", project_ids=projects, group_key="duplicates-open",
+    )  # fmt: skip
+
+
+def _settle_queue() -> None:
+    """Clear the notice once no pair is left open or pending."""
+    if not DuplicateCandidate.objects.filter(
+        status__in=[DuplicateCandidate.OPEN, DuplicateCandidate.PENDING]
+    ).exists():
+        notify.resolve("duplicates-open")
 
 
 def _open_candidate(candidate):
@@ -167,6 +194,7 @@ def dismiss(*, actor, candidate, note=""):
         object_id=candidate.pk,
         reason=note,
     )
+    _settle_queue()
     return candidate
 
 
@@ -530,6 +558,7 @@ def _execute(actor, candidate, survivor, absorbed, plan, reason, fields):
         actor=actor, action="participant.merged_into", object_type="participant",
         object_id=absorbed.pk, after=trail, reason=reason,
     )  # fmt: skip
+    _settle_queue()
     return record
 
 

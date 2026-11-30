@@ -257,3 +257,47 @@ def test_employer_moving_a_referral_tells_the_assigned_officer_only(make_user):
     mine = Notification.objects.get(recipient=officer_user, kind="referral")
     assert mine.link == f"/referrals/{r.pk}" and "Test Youth R" in mine.title
     assert not Notification.objects.filter(recipient=other, kind="referral").exists()
+
+
+def test_new_duplicates_tell_stewards_only_and_clear_when_decided(
+    make_user, world, youth, enrollment
+):
+    from apps.participants import duplicates
+    from apps.participants.models import DuplicateCandidate
+
+    project_id = youth.enrollments.first().project_id
+    mine = _staff(make_user, "stew", project_id, role="Data steward")
+    other = _staff(make_user, "plain", project_id)  # officers do not review duplicates
+    twin = Participant.objects.create(full_name_source=youth.full_name_source)
+    a, b = sorted([youth.pk, twin.pk])
+    cand = DuplicateCandidate.objects.create(participant_a_id=a, participant_b_id=b, score=0.9)
+    duplicates._tell_stewards([(a, b)])
+    row = Notification.objects.get(recipient=mine, kind="duplicate")
+    assert row.link == "/duplicates" and youth.full_name_source not in row.title
+    assert not Notification.objects.filter(recipient=other, kind="duplicate").exists()
+    duplicates.dismiss(actor=mine, candidate=cand, note="different people")
+    row.refresh_from_db()
+    assert row.read_at is not None
+
+
+def test_a_correction_and_an_import_clash_tell_data_reviewers_and_clear(
+    make_user, world, youth, enrollment
+):
+    from apps.participants import corrections
+    from apps.participants.models import ParticipantCorrection
+
+    project_id = youth.enrollments.first().project_id
+    mine = _staff(make_user, "dq", project_id, role="Data steward")
+    other = _staff(make_user, "plain2", project_id)  # officers do not review data quality
+    youth.enrollments.update(source_enrollment_no="M-1")
+    rows = corrections.record(
+        actor=mine, participant=youth, changes={"full_name": ("Old Name", "New Name")}
+    )
+    assert rows
+    n = Notification.objects.get(recipient=mine, kind="data_quality")
+    assert n.link == "/data-quality" and "New Name" not in n.title
+    assert not Notification.objects.filter(recipient=other, kind="data_quality").exists()
+    corrections.resolve(actor=mine, correction=rows[0], action="confirm")
+    n.refresh_from_db()
+    assert n.read_at is not None
+    assert not ParticipantCorrection.objects.filter(state="open").exists()

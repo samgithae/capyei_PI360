@@ -15,6 +15,7 @@ there is no MIS record to correct."""
 from django.db import transaction
 from django.utils import timezone
 
+from apps.api import notify
 from apps.audit import services as audit
 from apps.configuration import services as configuration
 
@@ -53,6 +54,21 @@ def _label(field, value, counties=None) -> str:
     return str(value).capitalize() if field in ("gender", "status") else str(value)
 
 
+def _tell_reviewers(participant, title: str) -> None:
+    """The people who review data quality in the youth's projects (and Administrators) are told
+    once. No names, values or reasons: the notice links to the queue."""
+    projects = [str(i) for i in participant.enrollments.values_list("project_id", flat=True)]
+    notify.notify(
+        "data_quality", title=title, link="/data-quality", permission="dataquality.review",
+        project_ids=projects, group_key="corrections-open",
+    )  # fmt: skip
+
+
+def _settle_queue() -> None:
+    if not ParticipantCorrection.objects.filter(state=OPEN).exists():
+        notify.resolve("corrections-open")
+
+
 def is_mis_record(p: Participant) -> bool:
     return p.enrollments.exclude(source_enrollment_no="").exists()
 
@@ -75,6 +91,7 @@ def record(*, actor, participant, changes, enrollment=None):
     ids = [v for f, (a, b) in changes.items() if f == "county" for v in (a, b) if v]
     counties = configuration.references_by_id("counties", ids) if ids else {}
     touched = []
+    created = False
     for field, (old, new) in changes.items():
         if _raw(field, old) == _raw(field, new):
             continue  # only the capitals of a name changed: nothing for the MIS to learn
@@ -103,6 +120,9 @@ def record(*, actor, participant, changes, enrollment=None):
                 created_by=actor,
             )
         )
+        created = True
+    if created:
+        _tell_reviewers(participant, "A fix to MIS data is waiting to be sent to the MIS")
     return touched
 
 
@@ -131,6 +151,8 @@ def guard_import(participant, enrollment, incoming: dict, *, batch_ref: str) -> 
         row.conflict_batch = batch_ref[:64]
         row.conflict_at = now
         row.save()
+    if held:
+        _tell_reviewers(participant, "An import disagrees with a fix made in PI 360")
     return held
 
 
@@ -192,6 +214,7 @@ def resolve(*, actor, correction, action, note=""):
         after={"correction": str(c.pk), "field": c.field, "decision": action},
         reason=note,
     )
+    _settle_queue()
     return c
 
 

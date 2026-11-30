@@ -38,7 +38,7 @@ def handle_direct(user, kind, title, link, group_key="", urgent=False):
 
 
 GROUPS = {  # what the person sees on the preferences page
-    "youth": "Youth records: sign-ups, changes and feedback",
+    "youth": "Youth records: sign-ups, changes, feedback, duplicates and data fixes",
     "referrals": "Referrals moved by employers",
     "employers": "Employers: opportunities, new users, reviews",
     "imports": "Imports waiting or finished",
