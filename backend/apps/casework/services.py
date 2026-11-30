@@ -520,6 +520,7 @@ def log_attempt(*, actor, followup, **fields):
 def complete_followup(*, actor, followup, **fields):
     """The new work recorded from a follow-up follows the same salary rule as a placement."""
     _check_income(actor, fields.get("new_job") or {})
+    _check_income(actor, fields.get("current_work") or {})
     if (fields.get("new_job") or {}).get("employer_id"):
         _check_employer(fields["new_job"]["employer_id"])
     return _wrap(placements.followup_complete, actor=actor, followup_id=followup.pk, **fields)

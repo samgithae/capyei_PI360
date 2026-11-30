@@ -397,6 +397,8 @@ class FollowUpCompleteSerializer(serializers.Serializer):
         required=False, allow_blank=True, max_length=2000, default=""
     )
     new_job = NewJobSerializer(required=False, allow_null=True, default=None)
+    # Still with the same employer: the pay now. Needs the economic-data grant, like a placement.
+    current_work = WorkTermsFields(required=False, allow_null=True, default=None)
 
 
 class FollowUpUnreachableSerializer(serializers.Serializer):

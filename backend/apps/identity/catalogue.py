@@ -122,3 +122,14 @@ CATALOGUE: tuple[Permission, ...] = (
 BY_CODE = {p.code: p for p in CATALOGUE}
 GRANT_ONLY = frozenset(p.code for p in CATALOGUE if p.grant_only)
 ROLE_ASSIGNABLE = frozenset(BY_CODE) - GRANT_ONLY
+
+# Codes that belong to a portal, not to staff work: the youth's own record and an employer's
+# own company. Nobody outside those portals holds them, the Administrator included.
+PORTAL_ONLY = frozenset(
+    c for c in BY_CODE if c == "youth.self_service" or c.startswith("employer.")
+)
+
+# Everything the Administrator role holds, whatever its stored permission list says: every staff
+# permission, including the restricted ones (owner's decision, 2026-11-30: an administrator can
+# do the work of every staff role, salary and income included, without a separate grant).
+ADMIN_IMPLIED = frozenset(BY_CODE) - PORTAL_ONLY

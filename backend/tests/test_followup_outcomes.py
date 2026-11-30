@@ -314,3 +314,25 @@ def test_a_band_cannot_be_upside_down(db):
     b = SalaryBand(code="X", name="X", min_amount=Decimal("5"), max_amount=Decimal("1"))
     with pytest.raises(ValidationError):
         b.clean()
+
+
+def test_a_check_in_on_the_same_job_can_record_the_pay_now(started, band, make_user, officer):  # noqa: F811
+    c, pid, fid = started
+    pay = {"outcome": "same_employer", "current_work": {"salary_amount": "15000.00"}}
+    r = complete(c, fid, **pay)
+    assert r.status_code == 409 and r.json()["errors"][0]["field"] == "salary_amount"  # no grant
+    give_income_grant(officer, make_user)
+    r = complete(c, fid, **pay)
+    assert r.status_code == 200, r.content
+    d = c.get(f"{PL}/{pid}").json()
+    assert d["salary_amount"] == "15000.00" and d["salary_band_id"] == str(band.pk)
+    assert d["end_date"] is None
+    assert all("15000" not in str(e.after) for e in AuditEvent.objects.all())
+
+
+def test_pay_now_is_refused_for_other_outcomes(started, officer, make_user):  # noqa: F811
+    c, pid, fid = started
+    give_income_grant(officer, make_user)
+    r = complete(c, fid, outcome="left_employment", current_work={"salary_amount": "1"})
+    assert r.status_code == 409
+    assert r.json()["errors"][0]["field"] == "current_work"

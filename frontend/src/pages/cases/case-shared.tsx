@@ -290,26 +290,31 @@ export function WorkFields({
   value,
   onChange,
   options,
+  salaryOnly = false,
 }: {
   id: string;
   pathway: string;
   value: WorkState;
   onChange: (next: WorkState) => void;
   options?: PlacementOptions;
+  /** Hide the employment type: a check-in on an existing job updates the pay only. */
+  salaryOnly?: boolean;
 }) {
   const types = typesFor(pathway, options);
   const paid = pathway !== SELF_EMPLOYMENT;
   return (
     <>
-      <div className="space-y-1.5">
-        <Label>Employment type</Label>
-        <SelectField
-          label="Choose employment type"
-          value={types.some((t) => t.id === value.type) ? value.type : ''}
-          options={types.map((t) => ({ id: t.id, name: t.name }))}
-          onChange={(type) => onChange({ ...value, type })}
-        />
-      </div>
+      {!salaryOnly && (
+        <div className="space-y-1.5">
+          <Label>Employment type</Label>
+          <SelectField
+            label="Choose employment type"
+            value={types.some((t) => t.id === value.type) ? value.type : ''}
+            options={types.map((t) => ({ id: t.id, name: t.name }))}
+            onChange={(type) => onChange({ ...value, type })}
+          />
+        </div>
+      )}
       {paid && options?.can_record_income && (
         <fieldset className="space-y-3 rounded-md border p-3">
           <legend className="px-1 text-sm font-medium">Salary</legend>

@@ -9,8 +9,9 @@ STAFF_VIEW = [
     "employers.view",
 ]
 
-# An administrator can do everything a steward or officer can (referral approval stays a manager
-# action) and is the only default role that may archive. Editable in Roles like any other.
+# An administrator can do everything every staff role can. apps.identity.access gives the role
+# every staff permission (ADMIN_IMPLIED), restricted ones included, whatever is stored here; the
+# list below is what the Roles page shows.
 ADMIN_ALSO = [
     "participants.edit",
     "participants.invite",
@@ -63,7 +64,9 @@ EMPLOYER_BASE = [
 DEFAULT_ROLES = [
     {
         "name": "Administrator",
-        "description": "Manages users, roles, configuration and reference data.",
+        "description": "Manages users, roles, configuration and reference data, and can do the "
+        "work of every staff role, including salary, income and other restricted data, without a "
+        "grant. Unticking permissions here does not limit an administrator.",
         "scope_mode": "all",
         "active": True,
         "permissions": [
@@ -80,7 +83,16 @@ DEFAULT_ROLES = [
         ]
         + RULES
         + STAFF_VIEW
-        + ADMIN_ALSO,
+        + ADMIN_ALSO
+        + [
+            "participants.view_disability",
+            "placements.view_exit_comments",
+            "referrals.approve",
+            "caseload.reassign",
+            "ydm.view",
+            "ydm.assess",
+            "ydm.manage",
+        ],
     },
     {
         "name": "Data steward",

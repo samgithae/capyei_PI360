@@ -5,8 +5,9 @@ from django.utils import timezone
 
 from apps.api.access import DENY
 
-from .catalogue import ROLE_ASSIGNABLE
+from .catalogue import ADMIN_IMPLIED, ROLE_ASSIGNABLE
 from .models import PermissionGrant, Role, ScopeAssignment
+from .services import ADMIN_ROLE
 
 CACHE = "_pi_access"
 
@@ -25,6 +26,10 @@ def _compute(user) -> dict:
         for role in _roles(user):
             perms |= set(role.permissions) & ROLE_ASSIGNABLE
             all_scope = all_scope or role.scope_mode == Role.SCOPE_ALL
+            if role.name == ADMIN_ROLE:
+                # The Administrator can do what every staff role can (see ADMIN_IMPLIED).
+                perms |= ADMIN_IMPLIED
+                all_scope = True
         now = timezone.now()
         perms |= set(
             PermissionGrant.objects.filter(

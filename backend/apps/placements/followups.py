@@ -445,7 +445,7 @@ def _new_work(f, *, actor, outcome, running, left_on, new_job) -> Placement | No
 @transaction.atomic
 def complete(
     *, actor, followup_id, evidence_source, still_employed=None, outcome="", note="",
-    leaving_reason_id=None, left_on=None, observations="", new_job=None,
+    leaving_reason_id=None, left_on=None, observations="", new_job=None, current_work=None,
 ) -> FollowUp:  # fmt: skip
     """Record what the check-in found (FR-25; outcomes NEW-034, B25) and how we know.
 
@@ -488,6 +488,12 @@ def complete(
             raise FollowUpError(
                 "leaving_reason_id", "Choose a reason from the list.", "unknown_reason"
             )
+    current_work = {k: v for k, v in (current_work or {}).items()}
+    if current_work and (legacy or outcome != FollowUp.SAME_EMPLOYER):
+        raise FollowUpError(
+            "current_work", "Pay now applies only when they are still with the same employer.",
+            "not_same_employer",
+        )  # fmt: skip
     before = _snapshot(f)
     new_placement = None
     if not legacy:
@@ -505,6 +511,13 @@ def complete(
                     "leaving_reason_id", "They are still there: leave the reason and date out.",
                     "not_left",
                 )  # fmt: skip
+            if current_work:
+                try:
+                    placements.update_episode(
+                        actor=actor, placement_id=f.placement_id, **current_work
+                    )
+                except PlacementError as e:
+                    raise _as_followup_error(e, "current_work") from None
         elif outcome == FollowUp.LEFT_EMPLOYMENT:
             if reason is None:
                 raise FollowUpError(

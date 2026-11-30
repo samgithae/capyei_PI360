@@ -331,6 +331,16 @@ export function CompleteDialog({
           ...businessBody(pathway, business),
           ...workBody(pathway, work, placementOptions.data),
         };
+      if (
+        outcome === 'same_employer' &&
+        running &&
+        placementOptions.data?.can_record_income &&
+        work.salaryTouched
+      )
+        body.current_work = {
+          salary_amount: work.amount.trim() || null,
+          salary_band_id: work.band || null,
+        };
       return post(`/followups/${followup.id}/complete`, body);
     },
     onSuccess: () => {
@@ -422,6 +432,17 @@ export function CompleteDialog({
               : 'This check-in’s placement has already ended. If the youth has another placement still running, it ends on this date, so the date is needed then.'}
           </p>
         </>
+      )}
+
+      {outcome === 'same_employer' && running && (
+        <WorkFields
+          id="fu-pay"
+          pathway="wage"
+          salaryOnly
+          value={work}
+          onChange={setWork}
+          options={placementOptions.data}
+        />
       )}
 
       {moved && (
