@@ -44,11 +44,19 @@ export function SignupStatus({
   return (
     <section
       aria-label="Registration status"
-      className="space-y-3 rounded-lg border border-warning/40 bg-warning/5 p-5"
+      className="space-y-3 rounded-lg border p-5"
     >
-      <div className="flex items-center gap-2">
-        <Clock className="size-5 shrink-0 text-warning" aria-hidden />
-        <h2 className="font-semibold">Status: {signup.label}</h2>
+      <div
+        role="status"
+        className="flex items-start gap-2 rounded-md bg-success/15 px-4 py-3 text-sm"
+      >
+        <Clock className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <p>
+          <strong>Verification status:</strong> {signup.label}
+          {signup.status === 'submitted'
+            ? ' — your application is awaiting review.'
+            : ' — complete your profile, then submit it for review.'}
+        </p>
       </div>
       {signup.status === 'submitted' ? (
         <p className="text-sm">

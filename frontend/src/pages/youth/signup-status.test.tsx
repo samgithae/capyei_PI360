@@ -40,7 +40,8 @@ describe('SignupStatus', () => {
 
   it('shows the waiting status and asks for the profile first', () => {
     wrap(<SignupStatus signup={waiting} cv={cv(40)} />);
-    expect(screen.getByText('Status: Waiting confirmation')).toBeTruthy();
+    expect(screen.getByText('Verification status:')).toBeTruthy();
+    expect(screen.getByText(/Waiting confirmation/)).toBeTruthy();
     expect(screen.getByText(/Still to add: skills/)).toBeTruthy();
     expect(
       screen.getByRole('link', { name: 'Complete my profile' }),
