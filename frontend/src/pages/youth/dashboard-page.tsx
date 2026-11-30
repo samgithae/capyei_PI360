@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ErrorState, LoadingState } from '@/components/states';
 import type { Journey, Notices } from './journey';
+import { MyAvailability } from './my-availability';
 import { SignupStatus, type Signup } from './signup-status';
 import { StepTracker } from './step-tracker';
 
@@ -85,6 +86,7 @@ export function DashboardPage() {
         <Counter label="Selected" value={counts.selected} />
         <Counter label="Placed" value={counts.placed} />
       </div>
+      <MyAvailability />
       {notices.data && notices.data.items.length > 0 && (
         <DataCard
           title={

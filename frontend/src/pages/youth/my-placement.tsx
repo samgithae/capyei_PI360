@@ -7,6 +7,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { ExitFeedbackForm } from './exit-feedback-form';
 import { JobChangeCard } from './job-change-card';
 import type { MyPlacement } from './journey';
+import { MyAvailability } from './my-availability';
 
 /** Where the learner ended up: placements on record and referrals that ended in a placement. */
 export function MyPlacementPage() {
@@ -26,6 +27,7 @@ export function MyPlacementPage() {
         <title>My placement</title>
       </Helmet>
       <PageHeader crumbs={[{ label: 'My placement' }]} title="My placement" />
+      <MyAvailability />
       {placements.length === 0 && referrals.length === 0 ? (
         <EmptyState
           title="No placement yet"

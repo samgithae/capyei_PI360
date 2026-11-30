@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { DataCard } from '@/components/data-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { ErrorState, LoadingState } from '@/components/states';
+import { MyAvailability } from './my-availability';
 import { MyDetailsCard, type MyDetails } from './my-details';
 import { MyDisabilityCard } from './my-disability';
 import { SignupStatus, type Signup } from './signup-status';
@@ -92,6 +93,7 @@ export function PortalPage() {
               details={me.details}
             />
           )}
+          <MyAvailability />
           <MyDisabilityCard />
           <CvProfile id="me" self />
         </>
