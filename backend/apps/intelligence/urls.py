@@ -8,6 +8,11 @@ urlpatterns = [
     path("employer/referrals/<uuid:pk>/why", v.EmployerReferralFitView.as_view()),
     path("employers/<uuid:pk>/evidence", v.EmployerEvidenceView.as_view()),
     path("participants/<uuid:pk>/availability", v.ParticipantAvailabilityView.as_view()),
+    path(
+        "participants/<uuid:pk>/contact-verification",
+        v.ParticipantContactVerificationView.as_view(),
+    ),
+    path("contact-verification/flag-unverified", v.FlagUnverifiedView.as_view()),
     path("participants/<uuid:pk>/assessments", v.ParticipantAssessmentsView.as_view()),
     path("participants/<uuid:pk>/assessments/draft", v.ParticipantAssessmentDraftView.as_view()),
     path("participants/<uuid:pk>/assessments/submit", v.ParticipantAssessmentSubmitView.as_view()),

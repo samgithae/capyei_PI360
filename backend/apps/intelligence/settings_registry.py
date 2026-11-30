@@ -20,6 +20,12 @@ class Setting:
 
 REGISTRY = [
     Setting(
+        "verification.email_required", "A", "Require a verified e-mail (0 = no, 1 = yes)", "switch",
+        0, 0,
+        "0 during the pilot. When set to 1, a youth whose e-mail is not verified is left out of "
+        "suggestions and can be put on the review list. Phone is added when SMS exists.",
+    ),
+    Setting(
         "availability.stale_days", "A", "Days before an availability choice is called old", "days",
         180, 30,
         "An Open for opportunities choice not changed for this long is listed as old. It never "

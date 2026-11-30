@@ -302,6 +302,8 @@ MATRIX = {
     "participants/<uuid:pk>/assessments/draft": {"PUT": "ydm.assess", "DELETE": "ydm.assess"},
     "participants/<uuid:pk>/assessments/submit": {"POST": "ydm.assess"},
     "assessments/<uuid:pk>/correct": {"POST": "ydm.assess"},
+    "participants/<uuid:pk>/contact-verification": {"GET": "participants.view", "PUT": "participants.edit"},
+    "contact-verification/flag-unverified": {"POST": "intelligence.manage_rules"},
     "youth/availability": {"GET": "youth.self_service", "PUT": "youth.self_service"},
     "rules/settings": {"GET": "intelligence.view", "PUT": "intelligence.manage_rules"},
     "rules/<uuid:pk>": {"GET": "intelligence.view"},

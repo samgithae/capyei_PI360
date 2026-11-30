@@ -272,3 +272,29 @@ class AssessmentScore(models.Model):
 
     def __str__(self):
         return f"{self.criterion}={self.value}"
+
+
+class ContactVerification(models.Model):
+    """An officer recorded that a youth's contact was checked (for example by calling them).
+    Other proof of a verified e-mail is not copied here: it is read from the sign-up the youth
+    confirmed or the portal account they activated, so there is one source of truth for each."""
+
+    EMAIL = "email"
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    participant_id = models.UUIDField(db_index=True)
+    kind = models.CharField(max_length=8, default=EMAIL)
+    verified_at = models.DateTimeField()
+    verified_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    note = models.CharField(max_length=300)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["participant_id", "kind"], name="one_verification_per_contact_kind"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.participant_id}:{self.kind}"

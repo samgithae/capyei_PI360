@@ -487,11 +487,12 @@ def suggest_youth(opportunity_id, visible_ids, today: date, limit: int = 50) -> 
     base["employer_quality"] = quality
     if version is None:
         return {**base, "available": False, "reason": "No compatibility rule is active yet."}
-    from . import assessments, availability
+    from . import assessments, availability, verification
 
     referred = referrals.referred_participant_ids(opportunity_id)
     visible = [i for i in visible_ids if i not in referred]
     closed = availability.closed_ids(visible)  # not open for opportunities (D-073)
+    closed = closed | verification.blocked_ids(visible)  # unverified, once required (item 5)
     ids = [i for i in visible if i not in closed]
     youth = participants.capability_snapshots(ids)
     rows = []
@@ -952,3 +953,11 @@ def stale_availability(participant_ids) -> set:
 
     days = setting("availability.stale_days")
     return {pid for pid, v in availability.effective(participant_ids, days).items() if v["stale"]}
+
+
+def unverified_email(participant_ids) -> set:
+    """Youth whose e-mail is not verified. Empty until verification is required, so the dashboard
+    alert only appears once it matters."""
+    from . import verification
+
+    return verification.blocked_ids(participant_ids)

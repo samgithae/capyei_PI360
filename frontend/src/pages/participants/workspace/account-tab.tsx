@@ -16,6 +16,7 @@ import { AvailabilityCard } from './availability-card';
 import { ConsentCard } from './consent-card';
 import { useParticipantReferrals } from './queries';
 import type { Detail } from './types';
+import { VerificationCard } from './verification-card';
 
 /** One labelled value; an empty one says so, so a missing field is visible rather than hidden. */
 function Fact({
@@ -90,6 +91,8 @@ export function AccountTab({ p }: { p: Detail }) {
       </Card>
 
       <AvailabilityCard participantId={p.id} />
+
+      <VerificationCard participantId={p.id} />
 
       <AssessmentCard participantId={p.id} />
 

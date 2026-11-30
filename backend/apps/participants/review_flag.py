@@ -28,6 +28,7 @@ REASONS = {
     IMPORT_CHANGE: "An import changed key fields",
     OFFICER: "Flagged by an officer",
     JOB_CHANGE: "Told us they changed jobs",
+    "unverified_contact": "E-mail address not verified",
 }
 SELF_EDIT_KEYS = {"given_name", "family_name", "other_names", "gender", "date_of_birth",
                   "full_name_source", "origin_county_id"}  # fmt: skip

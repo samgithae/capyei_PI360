@@ -670,3 +670,57 @@ class AssessmentCorrectView(APIView):
             scores=data.get("scores", {}), reason=str(data.get("reason", "")),
             assessed_on=data.get("assessed_on"), comment=data.get("comment", ""),
         )  # fmt: skip
+
+
+class ParticipantContactVerificationView(APIView):
+    """Whether the youth's e-mail is verified, and how. An officer can record that they checked
+    it (a note is required)."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"GET": "participants.view", "PUT": "participants.edit"}
+
+    @extend_schema(operation_id="participant_contact_verification", responses={200: dict})
+    def get(self, request, pk):
+        from . import verification
+
+        _visible_youth(request, pk)
+        return Response(verification.read(pk))
+
+    @extend_schema(
+        operation_id="participant_contact_verification_record", request=dict, responses={200: dict}
+    )
+    def put(self, request, pk):
+        from . import verification
+
+        _visible_youth(request, pk)
+        data = request.data if isinstance(request.data, dict) else {}
+        try:
+            return Response(
+                verification.record(
+                    actor=request.user, participant_id=pk, note=str(data.get("note", ""))
+                )
+            )
+        except verification.VerificationError as exc:
+            return _violation(exc)
+
+
+class FlagUnverifiedView(APIView):
+    """Put every visible youth with an unverified e-mail on the review list. Only does anything
+    once verification is required."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"POST": "intelligence.manage_rules"}
+
+    @extend_schema(operation_id="contact_verification_flag", request=None, responses={200: dict})
+    def post(self, request):
+        from apps.participants import services as participants
+
+        from . import verification
+
+        ids = list(participants.visible_ids(request.user).values_list("pk", flat=True))
+        return Response(
+            {
+                "required": verification.required(),
+                "flagged": verification.flag_unverified(actor=request.user, ids=ids),
+            }
+        )

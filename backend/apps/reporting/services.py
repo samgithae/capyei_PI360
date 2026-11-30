@@ -143,6 +143,10 @@ def _universe(user, days, today, project="") -> dict:
         "youth",
         sorted(intelligence.stale_availability(ids), key=str),
     )
+    sets["youth.unverified_email"] = (
+        "youth",
+        sorted(intelligence.unverified_email(ids), key=str),
+    )
     for g, _ in GENDERS:
         sets[f"youth.placed.gender.{g}"] = (
             "youth",
@@ -359,6 +363,11 @@ def dashboard(user, *, period="90", project="", today=None) -> dict:
             "youth.availability_stale",
             "Old availability choices",
             "open for opportunities, not changed for a long time",
+        ),  # fmt: skip
+        (
+            "youth.unverified_email",
+            "E-mail not verified",
+            "left out of suggestions until verified",
         ),  # fmt: skip
     ):
         if _n(s, key):
