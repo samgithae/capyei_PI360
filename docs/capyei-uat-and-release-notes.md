@@ -1,8 +1,8 @@
 # CAP-YEI release: UAT script and release notes (NEW-068)
 
-Draft, 27 Nov 2026. All data in the checks below is synthetic. Nothing here is approval to use real
-data: D-084, D-088, D-089 and D-090 stay open, and every metric marked *working definition* awaits
-CAP-YEI approval (B43).
+Draft, 27 Nov 2026 (updated 30 Nov). All data in the checks below is synthetic. Nothing here is approval
+to use real data: D-084 and D-088 stay open, and D-090 has no lawful basis recorded yet. D-089 (metric
+definitions) was approved as written on 30 Nov 2026, so no metric is labelled *working definition* now.
 
 ## 1. Release notes
 

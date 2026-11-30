@@ -207,6 +207,11 @@ export const MENU_SIDEBAR: MenuConfig = [
         permission: 'config.view',
       },
       {
+        title: 'Import disability answers',
+        path: '/administration/disability-import',
+        permission: 'participants.view_disability',
+      },
+      {
         title: 'Projects',
         path: '/administration/projects',
         permission: 'config.view',

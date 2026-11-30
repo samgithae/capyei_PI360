@@ -2,6 +2,7 @@ import { useAuth } from '@/auth/auth-context';
 import { RequireAuth, RequirePermission } from '@/auth/guards';
 import { AccountPage } from '@/pages/account/account-page';
 import { AccessGrantsPage } from '@/pages/admin/access-grants-page';
+import { DisabilityImportPage } from '@/pages/admin/disability-import-page';
 import {
   PortalSettingsPage,
   YouthSettingsPage,
@@ -236,6 +237,16 @@ export function AppRoutingSetup() {
             <Route
               path="/administration/youth-settings"
               element={<YouthSettingsPage />}
+            />
+          </Route>
+          <Route
+            element={
+              <RequirePermission permission="participants.view_disability" />
+            }
+          >
+            <Route
+              path="/administration/disability-import"
+              element={<DisabilityImportPage />}
             />
           </Route>
           <Route element={<RequirePermission permission="retention.view" />}>

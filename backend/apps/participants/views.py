@@ -795,6 +795,43 @@ class DisabilityView(APIView):
         return Response(doc)
 
 
+class DisabilityImportSerializer(serializers.Serializer):
+    key = serializers.CharField(max_length=200)
+    yes_words = serializers.ListField(child=serializers.CharField(max_length=60), max_length=30)
+    no_words = serializers.ListField(child=serializers.CharField(max_length=60), max_length=30)
+    approved = serializers.BooleanField(default=False)
+
+
+class DisabilityImportView(APIView):
+    """Find and copy disability answers from imported sheets (NEW-042, D-082). GET lists column
+    names and row counts only. POST is a dry run unless ``approved`` is true. Needs the right to
+    view and record disability, and the disability feature switched on."""
+
+    permission_classes = [HasPermission, FlagGate]
+    required_permission = {"GET": disability.PERMISSION, "POST": disability.PERMISSION}
+    required_flag = disability.FLAG
+
+    @extend_schema(operation_id="participants_disability_import_report", responses={200: dict})
+    def get(self, request):
+        return Response({"columns": services.disability_import_report()})
+
+    @extend_schema(
+        operation_id="participants_disability_import_apply",
+        request=DisabilityImportSerializer,
+        responses={200: dict},
+    )
+    def post(self, request):
+        s = DisabilityImportSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        from . import disability_import
+
+        try:
+            result = services.disability_import_apply(actor=request.user, **s.validated_data)
+        except disability_import.MappingError as e:
+            raise serializers.ValidationError({"detail": str(e)}) from None
+        return Response(result)
+
+
 class ParticipantArchiveView(BulkArchiveView):
     def run(self, request, ids, reason):
         return audit.set_archived(

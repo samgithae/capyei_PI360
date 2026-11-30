@@ -49,7 +49,7 @@ code{background:var(--bg);border:1px solid var(--line);padding:0 4px;border-radi
 <script>
 var ITEMS=[
 ["1. Youth Profile and Registration"],
-[1,"Disability Information","Add disability field after Gender, Yes/No, description or accommodation needs, youth can view and update, restricted access, import historical data.","part","Built: add-youth question and edit card, youth self view and update in the portal, Administration switch, access log, report. Import is a command, held until D-089/D-090. The switch is off and no default role holds the permission, so testers turn both on first."],
+[1,"Disability Information","Add disability field after Gender, Yes/No, description or accommodation needs, youth can view and update, restricted access, import historical data.","done","Built: add-youth question and edit card, youth self view and update in the portal, Administration switch, access log, report, and an Administration → Import disability answers screen (choose the column, say which words mean Yes and No, check first, then approve). D-090 is decided (30 Nov). Running it on the real Go Blue file still needs the data steward's go-ahead. The switch is off and no role holds the permission by default, so testers turn on the switch (Youth record settings) and tick the permission (Roles) first."],
 [2,"Salary Information","Capture exact salary and salary bands during employment follow-ups.","done","Placement salary, band and grant built. Pay can now also be recorded at a check-in on the same job."],
 [3,"Youth Self-Registration","Register without invitations, accept Privacy Policy and Terms, activate without officer approval, keep rejected applications until an administrator deletes them.","part","Built: public form, Privacy Policy and Terms tick-boxes, e-mail confirmation, officer link or create, rejected kept until an administrator deletes. Not as briefed: an officer approves before the youth is invited. E-mail only (no SMS). Policy and Terms wording awaits CAP-YEI."],
 [4,"Self-Registration Queue","Queue for unassigned youth, review by authorised admins and all-project officers, show registration and review status, assign youth to projects.","part","Queue and review built. Some gaps listed under item 3."],
@@ -70,7 +70,7 @@ var ITEMS=[
 ["5. Administration, Access and Reporting"],
 [16,"Project Officer Permissions","Placement Officer permissions within assigned projects, shared youth, unassigned youth restricted, project import/export permissions.","done","Built and covered by isolation tests."],
 [17,"Shared Employers and Opportunities","Shared employer and opportunity records, project-specific referrals and participation.","done","Built (decision D-086)."],
-[18,"Dashboard and Analytics","Dashboard metrics from plan section 5.13, definitions confirmed before approval.","part","Tiles, project filter and Follow-ups due built as working definitions. Open-for-opportunities tile and approval pending."]
+[18,"Dashboard and Analytics","Dashboard metrics from plan section 5.13, definitions confirmed before approval.","part","Tiles, project filter and Follow-ups due built. Metric definitions approved as written (D-089, 30 Nov), so the Working definition labels are gone. Still partly done: the Open-for-opportunities tile needs item 9, which is not built."]
 ];
 var LABEL={done:"Done",part:"Partly done",no:"Not started"};
 var WALK=[
@@ -81,7 +81,7 @@ var WALK=[
 ["Save Yes with a description","It saves and shows again on reload."],
 ["Open the same youth as a user without the permission","The answer is not visible anywhere (detail, list, export, CV)."],
 ["Sign in as a youth with a portal account: My details, Disability and support","The youth can see and change their own answer; staff cannot use that screen."],
-["Historical data: ask me to run the disability_import dry run","It lists candidate columns and a dry run writes nothing; real writes wait for D-089/D-090."],
+["Historical data: Administration → Import disability answers","Choose the column, list the Yes and No words, press Check first (changes nothing), then Approve and copy answers. Needs the disability permission and the switch on."],
 ["Open the audit log","Read and change events name the youth and actor and never hold the answer."]]},
 {id:"w2",title:"2. Salary Information",who:"Placement officer",items:[
 ["Administration, Access grants: give your test user the restricted economic-data grant (View household, health and economic data), and Reference lists: add a salary band such as Test 20,000 to 40,000","Without the grant no salary box shows; with no bands the band list is empty."],

@@ -78,8 +78,8 @@ def test_an_unknown_project_is_ignored(people, make_user):
     assert d["project"] == "" and d["tiles"]["registered"] == 4
 
 
-def test_follow_ups_due_is_a_working_definition(people, make_user):
+def test_follow_ups_due_definition_is_approved(people, make_user):
     from apps.reporting.services import METRICS
 
     row = next(m for m in METRICS if m[0] == "Follow-ups due")
-    assert row[2] is False
+    assert row[2] is True  # D-089 approved as written, 30 Nov 2026

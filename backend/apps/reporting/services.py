@@ -30,18 +30,18 @@ AGE_BANDS = [
 GENDERS = [("female", "Female"), ("male", "Male"), ("other", "Other"), ("unknown", "Not recorded")]
 PLACED_STAGES = {"placed"}
 
-# What each number means. ``approved`` is False until CAP-YEI signs the definition off.
+# What each number means. ``approved`` is False until CAP-YEI signs the definition off. D-089 was approved as written on 30 Nov 2026.
 METRICS = [
-    ("Registered youth", "Youth records you can see, excluding archived records and records merged into another.", False),
-    ("Placed", "A youth with a placement recorded as placed, or a referral that reached the Placed stage. Counted once however many placements.", False),
-    ("Placement rate", "Placed youth divided by registered youth.", False),
+    ("Registered youth", "Youth records you can see, excluding archived records and records merged into another.", True),
+    ("Placed", "A youth with a placement recorded as placed, or a referral that reached the Placed stage. Counted once however many placements.", True),
+    ("Placement rate", "Placed youth divided by registered youth.", True),
     ("Referred", "A youth with at least one submitted referral (a draft is not a referral).", True),
-    ("Referral conversion", "Of referrals submitted in the period, the share that reached Placed.", False),
-    ("Active employer", "An employer with status Active that is not archived.", False),
-    ("Open opportunity", "An opportunity with status Open that is not archived.", False),
+    ("Referral conversion", "Of referrals submitted in the period, the share that reached Placed.", True),
+    ("Active employer", "An employer with status Active that is not archived.", True),
+    ("Open opportunity", "An opportunity with status Open that is not archived.", True),
     ("Overdue referral", "A referral still in progress with no movement for the number of days set in Rules.", True),
-    ("Time to placement", "Median days from submission to the Placed stage, for referrals placed in the period.", False),
-    ("Follow-ups due", "Check-ins on placed youth that are still open and either overdue or due within the next few days. Cancelled check-ins are not counted.", False),
+    ("Time to placement", "Median days from submission to the Placed stage, for referrals placed in the period.", True),
+    ("Follow-ups due", "Check-ins on placed youth that are still open and either overdue or due within the next few days. Cancelled check-ins are not counted.", True),
 ]  # fmt: skip
 NOT_CAPTURED = [
     "Retention at 30, 90 and 180 days (no follow-up records yet)",

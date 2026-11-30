@@ -1,6 +1,6 @@
 # CAPYEI meeting of 23 November 2026: decision and clarification register
 
-**PI360** · Planning document · 23 Nov 2026 · Status: **answers received 23 Nov 2026**. 18 of D-070 to D-090 are now Decided; D-077, D-089 and D-090 stay Open. See §0.
+**PI360** · Planning document · 23 Nov 2026 · Status: **answers received 23 Nov 2026**. 20 of D-070 to D-090 are now Decided (D-089 and D-090 on 30 Nov 2026); D-077 stays Open. D-090 has no lawful basis recorded yet. See §0.
 
 ## 0. Answers received (23 Nov 2026)
 
@@ -10,8 +10,8 @@ Where an answer differs from a recommendation in §3, **the answer wins**. §3 i
 
 | Status | Decisions |
 |---|---|
-| **Decided** | D-070, D-071, D-072, D-073, D-074, D-075, D-076, D-078, D-079, D-080, D-081, D-082, D-083, D-084, D-085, D-086, D-087, D-088. Older: D-052, D-054, D-065. |
-| **Open, partly answered** | D-077 (criteria B19 and the employer aggregate minimum A6 pending), D-089 (metrics; "§5.13" was a broken reference, see `docs/capyei-metric-definitions.md`), D-090 (DPO confirmation pending). Older: D-053, D-055, D-056, D-057, D-062, D-063, D-066. |
+| **Decided** | D-070, D-071, D-072, D-073, D-074, D-075, D-076, D-078, D-079, D-080, D-081, D-082, D-083, D-084, D-085, D-086, D-087, D-088, D-089, D-090. Older: D-052, D-054, D-065. |
+| **Open, partly answered** | D-077 (criteria B19 and the employer aggregate minimum A6 pending). Older: D-053, D-055, D-056, D-057, D-062, D-063, D-066. |
 
 Answers that **reverse** a recommendation in §3:
 - **D-070:** rename in the database and API too, not only on screens.

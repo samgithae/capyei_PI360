@@ -45,8 +45,8 @@ Companion documents, updated to match:
 | D-086 Shared employers | B41 | **Decided** | — |
 | D-087 Employer quality in ranking | B24 | **Decided** | **C-4:** PI360 has no "suspended" employer status. The size of the penalty is open. |
 | D-088 Portal opportunities | B42 | **Decided:** referred only | — |
-| D-089 Metrics | B43 | **Open** | Plan "§5.13" does not exist; that was a broken reference in our pack. Definitions are now in `capyei-metric-definitions.md`. |
-| D-090 Privacy | A2 | **Open** | CAP-YEI said it may keep the data as long as it wants. The DPO must still confirm the lawful basis, notices and retention. |
+| D-089 Metrics | B43 | **Decided 30 Nov 2026** (approved as written; answered in session for the M&E lead) | Plan "§5.13" does not exist; that was a broken reference in our pack. Definitions are now in `capyei-metric-definitions.md`. |
+| D-090 Privacy | A2 | **Decided 30 Nov 2026, lawful basis still to record** | Notice wording: PI 360 draft wording as it stands. Retention: kept until an administrator deletes it, no automatic period (the retention job has no class for these data, so nothing is removed automatically). The answer did not state a lawful basis; the DPO must add it to `data-protection-review.md`. |
 
 Older decisions these answers touch:
 - **Decided:**

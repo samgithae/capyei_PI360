@@ -91,3 +91,60 @@ def test_the_command_lists_then_dry_runs_and_refuses_to_write_when_off(sheet):
             "disability_import", "--column", COL, "--yes", "yes", "--no", "no", "--approve",
             stdout=StringIO(),
         )  # fmt: skip
+
+
+# --- the administrator screen's endpoint -------------------------------------------------
+
+IMPORT_URL = "/api/v1/participants/disability-import"
+
+
+@pytest.fixture
+def steward(make_user):
+    from apps.identity.models import Role
+
+    role = Role.objects.get(name="Data steward")
+    role.permissions = [*role.permissions, "participants.view_disability"]
+    role.save()
+    return make_user("import_steward", "Data steward")
+
+
+def _client(user):
+    from django.test import Client
+
+    c = Client()
+    c.force_login(user)
+    return c
+
+
+def _flag(on):
+    FeatureFlag.objects.update_or_create(key="participants.disability", defaults={"enabled": on})
+
+
+def test_the_import_screen_does_not_exist_while_the_feature_is_off(sheet, steward):
+    assert _client(steward).get(IMPORT_URL).status_code == 404
+
+
+def test_someone_without_the_permission_is_refused(sheet, make_user):
+    _flag(True)
+    assert _client(make_user("plain", "Data steward")).get(IMPORT_URL).status_code == 403
+
+
+def test_the_endpoint_lists_columns_dry_runs_then_applies_on_approval(sheet, steward):
+    _flag(True)
+    c = _client(steward)
+    cols = c.get(IMPORT_URL).json()["columns"]
+    assert cols[0]["key"] == COL and "Yes" not in str(cols)
+    body = {"key": COL, "yes_words": ["yes"], "no_words": ["no"]}
+    dry = c.post(IMPORT_URL, body, content_type="application/json").json()
+    assert dry["would_set"] == 2 and dry["set"] == 0
+    assert not Participant.objects.filter(disability_source="import").exists()
+    done = c.post(IMPORT_URL, {**body, "approved": True}, content_type="application/json").json()
+    assert done["set"] == 2
+    event = AuditEvent.objects.filter(action="participant.disability_imported").latest("at")
+    assert "yes" not in str(event.after).lower().replace("synthetic", "")
+    bad = c.post(
+        IMPORT_URL,
+        {"key": COL, "yes_words": ["x"], "no_words": ["x"]},
+        content_type="application/json",
+    )
+    assert bad.status_code == 400

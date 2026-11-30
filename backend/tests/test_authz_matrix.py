@@ -78,6 +78,10 @@ MATRIX = {
         "POST": "participants.edit",
         "DELETE": "participants.edit",
     },
+    "participants/disability-import": {
+        "GET": "participants.view_disability",
+        "POST": "participants.view_disability",
+    },
     "participants/<uuid:pk>/disability": {
         "GET": "participants.view",
         "PUT": "participants.edit",

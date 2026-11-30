@@ -859,7 +859,7 @@ def equity_and_reach(ctx: Ctx, f: Filters) -> dict:
                     "Age today, from the date of birth, or from the age on the source sheet moved forward by the years since.",
                     True,
                 ),
-                ("Period", "The period filters the date each youth's cohort started.", False),
+                ("Period", "The period filters the date each youth's cohort started.", True),
             ],
         ),
         "notes": [
@@ -1132,7 +1132,7 @@ def retention(ctx: Ctx, f: Filters) -> dict:
                 ),
                 ("Overdue", "A check-in past its due date that is still open.", True),
                 *RETENTION_SPLIT_DEFS,
-                ("Period", "The period filters the placement start date.", False),
+                ("Period", "The period filters the placement start date.", True),
             ]
         ),
         "notes": ["Retention beyond the scheduled check-ins is not measured."],

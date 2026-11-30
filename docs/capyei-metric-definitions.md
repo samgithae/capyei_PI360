@@ -1,6 +1,6 @@
 # CAP-YEI dashboard metrics: proposed definitions (for B43 / D-089)
 
-**PI360** · Planning document · 23 Nov 2026 · Status: **proposed, not approved**. D-089 is Open.
+**PI360** · Planning document · 23 Nov 2026 · Status: **approved as written, 30 Nov 2026** (D-089 Decided; answered in session for the CAP-YEI M&E lead). Every metric now carries `approved = true`.
 
 The decision pack asked CAP-YEI to approve the metrics in "plan section 5.13". That section does not exist; the reference was our mistake. This document replaces it. CAP-YEI can **approve, amend or defer** each metric.
 
