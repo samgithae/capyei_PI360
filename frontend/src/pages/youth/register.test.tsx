@@ -42,7 +42,7 @@ const fill = () => {
   const set = (label: string, value: string) =>
     fireEvent.change(screen.getByLabelText(label), { target: { value } });
   set('First name', 'Test');
-  set('Family name', 'Person');
+  set('Last name', 'Person');
   set('Date of birth', '2004-03-01');
   set('E-mail', 'test@example.org');
 };

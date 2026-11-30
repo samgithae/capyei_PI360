@@ -111,7 +111,7 @@ export function RegisterPage() {
         <form onSubmit={submit} className="space-y-4" noValidate>
           <div className={grid}>
             {field('given_name', 'First name')}
-            {field('family_name', 'Family name')}
+            {field('family_name', 'Last name')}
           </div>
           {field('date_of_birth', 'Date of birth', 'date')}
           {field('email', 'E-mail', 'email')}
