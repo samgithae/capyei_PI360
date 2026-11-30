@@ -97,9 +97,9 @@ FIELDS: list[tuple[str, str, list[Field]]] = [
         "Identity",
         [
             Field("name", "Name", lambda p: p.full_name_source),
-            Field("given_name", "Given name", lambda p: p.given_name),
-            Field("family_name", "Family name", lambda p: p.family_name),
-            Field("other_names", "Other names", lambda p: p.other_names),
+            Field("given_name", "First name", lambda p: p.given_name),
+            Field("family_name", "Last name", lambda p: p.family_name),
+            Field("other_names", "Middle name", lambda p: p.other_names),
             Field("gender", "Gender", lambda p: p.get_gender_display()),
             Field("age", "Age", lambda p: _age(p)),
             Field("date_of_birth", "Date of birth",

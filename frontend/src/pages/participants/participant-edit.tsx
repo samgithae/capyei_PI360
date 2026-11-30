@@ -427,8 +427,8 @@ export function EditParticipant() {
                   {text('name', 'Full name (as shown in lists)')}
                   <div className="grid gap-4 sm:grid-cols-3">
                     {text('given_name', 'First name')}
-                    {text('family_name', 'Middle name')}
-                    {text('other_names', 'Last name')}
+                    {text('other_names', 'Middle name')}
+                    {text('family_name', 'Last name')}
                   </div>
                   {!v.given_name.trim() &&
                     !v.family_name.trim() &&

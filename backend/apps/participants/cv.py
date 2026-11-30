@@ -30,14 +30,14 @@ SKILL_LABEL = dict(ParticipantSkill.PROFICIENCY)
 
 
 def _name_parts(p: Participant) -> dict:
-    """First, middle and last name as the registration stores them (given, family, other)."""
+    """First, middle and last name as the registration stores them (given, other, family)."""
     parts = [p.given_name, p.family_name, p.other_names]
     if not any(x.strip() for x in parts):
         return {"first": "", "middle": "", "last": ""}
     return {
         "first": p.given_name.strip(),
-        "middle": p.family_name.strip(),
-        "last": p.other_names.strip(),
+        "middle": p.other_names.strip(),
+        "last": p.family_name.strip(),
     }
 
 

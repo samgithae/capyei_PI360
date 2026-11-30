@@ -66,7 +66,7 @@ def world(db, make_user):
     p = Participant.objects.create(
         full_name_source="Samuel Kamau",
         given_name="Samuel",
-        other_names="Kamau",
+        family_name="Kamau",
         date_of_birth=date(2001, 4, 9),
         origin_county=County.objects.first(),
     )

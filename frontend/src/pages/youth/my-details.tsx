@@ -108,8 +108,8 @@ export function MyDetailsCard({ details }: { details: MyDetails }) {
         {text('full_name', 'Full name')}
         <div className="grid gap-4 sm:grid-cols-3">
           {text('given_name', 'First name')}
-          {text('family_name', 'Middle name')}
-          {text('other_names', 'Last name')}
+          {text('other_names', 'Middle name')}
+          {text('family_name', 'Last name')}
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">

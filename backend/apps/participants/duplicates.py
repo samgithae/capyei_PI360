@@ -251,8 +251,8 @@ def conflict(code, message, *, items=(), actions=(), hint=""):
 
 BLANK = {None, "", "unknown"}  # gender/status "unknown" carry no information
 FIELD_LABELS = {
-    "full_name_source": "Full name", "given_name": "Given name", "family_name": "Family name",
-    "other_names": "Other names", "gender": "Gender", "date_of_birth": "Date of birth",
+    "full_name_source": "Full name", "given_name": "First name", "family_name": "Last name",
+    "other_names": "Middle name", "gender": "Gender", "date_of_birth": "Date of birth",
     "age_at_source": "Age", "age_basis_date": "Age recorded on", "origin_county_id": "County",
     "status": "Training status",
 }  # fmt: skip
