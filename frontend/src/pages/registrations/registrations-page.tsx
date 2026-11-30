@@ -17,7 +17,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Input } from '@/components/ui/input';
 import {
   Table,
   TableBody,
@@ -27,6 +26,8 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Textarea } from '@/components/ui/textarea';
+import { DataCard, FilterSelect, SearchBox } from '@/components/data-card';
+import { SummaryStatCard } from '@/components/shared/info-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 
@@ -663,6 +664,11 @@ export function RegistrationsPage() {
       ),
     retry: false,
   });
+  // Headline counts are over every request, whatever the filter or search below says.
+  const tally = (statuses: string[]) =>
+    query.data
+      ? statuses.reduce((n, k) => n + (query.data.counts[k] ?? 0), 0)
+      : undefined;
   const off = query.error instanceof ApiError && query.error.status === 404;
   const rows = query.data?.results ?? [];
   const selectable = rows.filter(isOpen).map((r) => r.id);
@@ -673,7 +679,7 @@ export function RegistrationsPage() {
   const toggle = (id: string, on: boolean) =>
     setSelected((s) => (on ? [...s, id] : s.filter((x) => x !== id)));
   return (
-    <div className="space-y-4">
+    <div className="container-fluid space-y-5">
       <Helmet>
         <title>Self-registrations</title>
       </Helmet>
@@ -689,70 +695,98 @@ export function RegistrationsPage() {
         />
       ) : (
         <>
-          <div className="flex flex-wrap items-center gap-2">
-            {FILTERS.map(([value, label]) => (
-              <Button
-                key={value}
-                size="sm"
-                variant={status === value ? 'primary' : 'outline'}
-                onClick={() => setStatus(value)}
-              >
-                {label}
-                {value && query.data?.counts[value]
-                  ? ` (${query.data.counts[value]})`
-                  : ''}
-              </Button>
-            ))}
-            <Input
-              className="w-64"
-              aria-label="Search registrations"
-              placeholder="Search name, e-mail or phone"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <SummaryStatCard
+              label="Awaiting decision"
+              value={tally(['under_review'])}
+            />
+            <SummaryStatCard
+              label="Still signing up"
+              value={tally(['pending_verification', 'verified'])}
+            />
+            <SummaryStatCard
+              label="Approved"
+              value={tally(['approved_new', 'linked_existing'])}
+            />
+            <SummaryStatCard
+              label="Rejected or expired"
+              value={tally(['rejected', 'expired'])}
             />
           </div>
           <BulkBar ids={ticked} onClear={() => setSelected([])} />
-          {query.isLoading ? (
-            <LoadingState />
-          ) : query.isError ? (
-            <ErrorState error={query.error} onRetry={() => query.refetch()} />
-          ) : query.data!.results.length === 0 ? (
-            <EmptyState title="No self-registrations" />
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-8">
-                    {selectable.length > 0 && (
-                      <Checkbox
-                        aria-label="Select all"
-                        checked={allTicked}
-                        onCheckedChange={(v) =>
-                          setSelected(v === true ? selectable : [])
-                        }
-                      />
-                    )}
-                  </TableHead>
-                  <TableHead>Name</TableHead>
-                  <TableHead>Date of birth</TableHead>
-                  <TableHead>Contact</TableHead>
-                  <TableHead>Project / number</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead />
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {query.data!.results.map((r) => (
-                  <Row
-                    key={r.id}
-                    r={r}
-                    selected={ticked.includes(r.id)}
-                    onSelect={(on) => toggle(r.id, on)}
-                  />
-                ))}
-              </TableBody>
-            </Table>
-          )}
+          <DataCard
+            toolbar={
+              <>
+                <SearchBox
+                  placeholder="Search name, e-mail or phone"
+                  defaultValue={search}
+                  onSubmit={setSearch}
+                />
+                <FilterSelect
+                  label="All statuses"
+                  value={status}
+                  options={FILTERS.filter(([v]) => v).map(([id, name]) => ({
+                    id,
+                    name: `${name} (${query.data?.counts[id] ?? 0})`,
+                  }))}
+                  onChange={setStatus}
+                  className="w-64"
+                />
+              </>
+            }
+            footer={
+              query.data ? (
+                <span className="text-sm text-muted-foreground">
+                  {query.data.total} registration
+                  {query.data.total === 1 ? '' : 's'}
+                </span>
+              ) : undefined
+            }
+          >
+            {query.isLoading ? (
+              <LoadingState />
+            ) : query.isError ? (
+              <ErrorState error={query.error} onRetry={() => query.refetch()} />
+            ) : rows.length === 0 ? (
+              <div className="p-5">
+                <EmptyState title="No self-registrations" />
+              </div>
+            ) : (
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-8">
+                      {selectable.length > 0 && (
+                        <Checkbox
+                          aria-label="Select all"
+                          checked={allTicked}
+                          onCheckedChange={(v) =>
+                            setSelected(v === true ? selectable : [])
+                          }
+                        />
+                      )}
+                    </TableHead>
+                    <TableHead>Name</TableHead>
+                    <TableHead>Date of birth</TableHead>
+                    <TableHead>Contact</TableHead>
+                    <TableHead>Project / number</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead />
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {query.data!.results.map((r) => (
+                    <Row
+                      key={r.id}
+                      r={r}
+                      selected={ticked.includes(r.id)}
+                      onSelect={(on) => toggle(r.id, on)}
+                    />
+                  ))}
+                </TableBody>
+              </Table>
+            )}
+          </DataCard>
         </>
       )}
     </div>
