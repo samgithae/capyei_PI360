@@ -30,7 +30,7 @@ code{background:var(--bg);border:1px solid var(--line);padding:0 4px;border-radi
 <body>
 <main>
 <h1>CAPYEI PI360: consolidated functional test checklist</h1>
-<p class="mut">Status as of 30 Nov 2026. The status is what is built, not what is tested; your ticks are the test result. Section 1 has a step-by-step walkthrough. The other sections get theirs when we reach them.</p>
+<p class="mut">Status as of 30 Nov 2026. The status is what is built, not what is tested; your ticks are the test result. Every feature has a step-by-step walkthrough below the table.</p>
 <div class="bar"><strong id="count">0 of 0 ticked</strong> <button id="reset" type="button">Clear all ticks</button>
 <div class="prog"><i id="pbar"></i></div></div>
 
@@ -43,7 +43,7 @@ code{background:var(--bg);border:1px solid var(--line);padding:0 4px;border-radi
 <h2>Start the app</h2>
 <p class="mut">Ask me to start it. Docker, the Postgres dev database and migrations are handled for you. Then open <code>http://localhost:5174</code> and sign in with your own accounts. The disability and self-registration features are switched off by default; the steps below say when to turn them on.</p>
 
-<h2>Walkthrough: 1. Youth Profile and Registration</h2>
+<h2>Step-by-step walkthroughs</h2>
 <div id="walk"></div>
 </main>
 <script>
@@ -57,9 +57,9 @@ var ITEMS=[
 ["2. Projects and Training"],
 [6,"Project Management","Rename Programme to Project everywhere.","done","Done 23 Nov."],
 [7,"Shared Courses and Cohorts","One shared catalogue, courses across projects, keep cohort labels, capture Training Centre, Intake Year, Batch, Phase, Year of Study, keep courses 001 to 007.","done","Courses are now one shared catalogue: a code names one course across all projects, the course form has no project, imports and the link-courses dialog find any course, and cohort labels and fields are kept. The one clash in the test data (SYN-HOSP, same name in two projects) was merged on your decision, with the offering moved. To test: Administration → Courses (no Project field), then Cohort courses → add courses, and pick the same course for cohorts in two projects."],
-[8,"Bulk Skills Verification","Bulk verify by Admin, Placement and Project Officers, Verified and Needs Reassessment, individual rejection with reasons, shared method and notes.","done","Built; to confirm in test."],
+[8,"Bulk Skills Verification","Bulk verify by Admin, Placement and Project Officers, Verified and Needs Reassessment, individual rejection with reasons, shared method and notes.","done","Built on a youth's Skills & Verification tab (30 Nov). Tick entries, or Select all entries; a bar appears. Choose Verified (with a method) or Needs reassessment, add one note, Apply. Up to 200 at once, all or nothing, and each entry is audited. Rejecting stays on each entry's own Review button so its reason is recorded. Anyone who can edit a profile can do it (Administrator, Placement officer, Project officer). Not built: a queue across all youth (NEW-013) and a separate 'can verify' permission (NEW-011)."],
 ["3. Opportunity Matching and Placement"],
-[9,"Open for Opportunities","Youth availability flag, officer override with reason, audit, no auto-expiry, warn when closing youth with referrals.","done","Test: open a youth record, Account tab, Open for opportunities card: shows Open. Choose Close, give no reason: blocked; give a reason: saved, and the card shows who and why; if the youth has open referrals the form warns they stay open. Open a job opportunity, Suggested youth: that youth is gone and the count says how many are closed. Sign in as the youth, My opportunities: toggle to open; the latest change wins. Placing a youth does not close it (D-073: employment never closes it). Dashboard tile Open for opportunities counts open youth."],
+[9,"Open for Opportunities","Youth availability flag, officer override with reason, audit, no auto-expiry, warn when closing youth with referrals.","done","Test: open a youth record, Account tab, Open for opportunities card: a switch, On for a youth with no job. Switch it Off, give no reason: blocked; give a reason: saved, and the card shows who and why; if the youth has open referrals the form warns they stay open. Open a job opportunity, Suggested youth: that youth is gone and the count says how many are closed. Placing a youth in a running job turns it Off by itself (30 Nov change to D-073); the youth turns it back On with a switch on their own My opportunities page, no reason needed. Latest change wins, and ending the job does not reopen it. Dashboard tile Open for opportunities counts open youth."],
 [10,"Trainer Competency Assessment","Six IYLDP/YDM categories, five-point scoring, averages, history, authorised editing, weighted factors in matching.","done","Test: sign in as a Placement officer, open a youth, Account tab, Trainer competency assessment. Record 26 criteria (1 to 5, blanks allowed), save draft, submit; see score and n of 26. Correct it with a reason: old one stays in history. Project officers can view but not record. Suggested youth shows the competency beside the match, never changing the order (weight B18 and criteria B19 still pending)."],
 [11,"Employment and Placement Management","Employment types, exit reasons, self-employment, 3/6/12 month retention, full history, one active placement.","done","Built."],
 [12,"Youth Opportunity Portal","Youth see only opportunities formally referred to them.","done","Built, as decided in D-088 (referred only). The youth sees only opportunities an officer has formally referred them to; drafts, other youth's referrals, scores and staff notes never appear, and there is no suggestions list. Test: sign in as a youth with two referrals and a draft; the list shows two, and opening another youth's referral link says not found."],
@@ -97,20 +97,103 @@ var WALK=[
 ["Tick all three boxes and Create account","The same 'we have sent a link' message always appears."],
 ["Find the confirmation link in the API server log (the e-mail is printed there on a test machine) and open it","The page says your e-mail is confirmed."],
 ["Register again with the same e-mail","The same message appears and no second request is made."],
-["Sign in as an officer, open Self-registrations, Review the request, Create or Link, give a reason","The youth gets the normal invitation and sets a password. Officer review is part of the built design (decision D-083); the brief's 'no officer approval' is not built."],
+["Sign in as an officer, open Self-registrations, choose Approve (or Link to someone already on file), give a reason","The youth, who already signed in while Waiting confirmation, gets a 'registration confirmed' e-mail and their record joins the youth list. Officer approval of the record is the built design (decision D-083)."],
 ["Reject another sign-up with a reason, then look for it","It is still listed as Rejected. Only an administrator sees Delete."]]},
 {id:"w4",title:"4. Self-Registration Queue",who:"Administrator and an all-project officer",items:[
-["Open the registration queue","New sign-ups from step 3 appear as unassigned."],
-["Check that registration status and review status show","Both are visible per row."],
-["Assign a youth to a project","The youth leaves the queue and appears in that project."],
-["Sign in as a one-project officer","They cannot see the queue."]]},
+["Open Self-registrations","New sign-ups from step 3 are listed with their status (for example Profile submitted)."],
+["Click a youth's name, or choose View","Their sign-up details and the profile and CV they filled in open in a dialog, with Approve and Reject."],
+["Choose Approve, pick a project course under Project, give a reason, then Approve","The youth leaves the queue and their record shows that project course under Enrolments."],
+["Tick two or three rows, pick a project, write one reason, choose Approve selected","Each is approved on its own and listed as done or skipped (anyone with a similar record on file is skipped so you can decide them by hand). Reject selected works the same way."],
+["Sign in as a user without the right to add youth","They can View and Reject but Approve is not offered."]]},
 {id:"w5",title:"5. Youth Verification and Review",who:"Authorised officer",items:[
 ["Look at a new registration","It is flagged for review."],
 ["Change an important profile field","The record is flagged for review again."],
 ["Mark a flagged record Reviewed with a note","Flag clears and the note saves."],
 ["Open the record's review history","Every flag and review is listed with who and when."],
 ["Run a bulk import that changes a youth","The import change is flagged for review."],
-["Look for mandatory email or phone verification","Expected to be missing: it is planned after the pilot."]]}
+["Look for mandatory email or phone verification","Expected to be missing: it is planned after the pilot."]]},
+{id:"w6",title:"6. Project Management",who:"Any signed-in user",items:[
+["Look through the menus, page titles, buttons, filters and the help guides","The word Programme does not appear; it says Project everywhere."],
+["Open Administration and the project list","Projects are listed and can be added or edited under the name Project."],
+["Open a youth record and its enrolments","The enrolment shows its Project."]]},
+{id:"w7",title:"7. Shared Courses and Cohorts",who:"Administrator",items:[
+["Administration, Courses: open Add course","There is no Project field; a course code names one course across all projects."],
+["Administration, Cohort courses: add the same course to cohorts in two different projects","Both save, and the course appears once in the catalogue."],
+["Open a cohort","It keeps its label and shows Training Centre, Intake Year, Batch, Phase and Year of Study."],
+["Look at the course list for codes 001 to 007","All seven are still there."],
+["Import a file naming a course used by another project","The course is found, not rejected as a duplicate."]]},
+{id:"w8",title:"8. Bulk Skills Verification",who:"Administrator, Placement officer and Project officer",items:[
+["Open a youth, Skills & Verification tab","Each entry has a tick box; with nothing ticked there is no bulk bar."],
+["Tick two or three skills, or Select all entries","A bar shows how many are selected."],
+["Leave the outcome on Verified with no method","Apply is disabled until you choose how they were checked."],
+["Choose a method, write one note, then Apply","Every ticked entry shows Verified with the same method and note, and who and when."],
+["Tick some entries, choose Needs reassessment, Apply","They show Needs reassessment and no longer count as verified."],
+["Look for a Rejected choice in the bar","There is none. Use one entry's own Review button, choose Rejected: with no note it is refused, with a note it saves."],
+["Open the audit log or the activity history","Each entry checked is listed with who and when, and never the note text."],
+["Repeat as an Administrator, a Placement officer and a Project officer","All three can do it; a read-only role sees no tick boxes."]]},
+{id:"w9",title:"9. Open for Opportunities",who:"Placement officer, then the youth",items:[
+["Open a youth record, Account tab, Open for opportunities card","It shows a switch, On."],
+["Switch it Off with no reason","Blocked. With a reason it saves and the card shows who and why."],
+["Switch off a youth who has open referrals","The form warns that the referrals stay open."],
+["Open a job opportunity, Suggested youth","The closed youth is gone, and the count says how many are closed."],
+["Sign in as the youth, My opportunities, and use the switch","It saves with no reason; the latest change (youth or officer) wins."],
+["Place a youth in a running job","Their Open for opportunities switch turns Off by itself, and the youth's own page says it was switched off when placed."],
+["As that youth, switch it On","It stays On, including when the job later ends."],
+["Record a job that already ended","Availability does not change."],
+["Check the dashboard tile Open for opportunities","It counts open youth and drops by one when you close someone."]]},
+{id:"w10",title:"10. Trainer Competency Assessment",who:"Placement officer, then a Project officer",items:[
+["Open a youth, Account tab, Trainer competency assessment","The six categories and 26 criteria are listed."],
+["Score some criteria 1 to 5, leave others blank, and save as draft","The draft saves with n of 26 answered."],
+["Submit it","A score and average show, and it appears in the history."],
+["Correct it with a reason","The new version is current and the old one stays in history."],
+["Open Suggested youth for an opportunity","The competency shows beside the match but never changes the order."],
+["Sign in as a Project officer","They can view assessments but cannot record one."]]},
+{id:"w11",title:"11. Employment and Placement Management",who:"Placement officer",items:[
+["Place a youth and choose an employment type (including self-employment)","The placement saves with that type."],
+["Try to place the same youth in a second active job","Refused: one active placement at a time."],
+["End a placement and choose an exit reason","The exit reason is stored and the placement shows as ended."],
+["Open the follow-ups at 3, 6 and 12 months","The three retention checks are listed for the placement."],
+["Open the youth's placement history","All earlier placements are listed in full."]]},
+{id:"w12",title:"12. Youth Opportunity Portal",who:"A youth with a portal account, plus an officer",items:[
+["As an officer, refer a youth to two opportunities and leave a third as a draft","Set up the test."],
+["Sign in as that youth and open My opportunities","Exactly the two referred opportunities are listed; the draft is not."],
+["Open one of them","You see the opportunity details but no scores or staff notes."],
+["Paste another youth's referral link","The page says not found."],
+["Look for a suggestions list","There is none; the youth sees only what was formally referred."]]},
+{id:"w13",title:"13. Employer Ratings",who:"Youth, then Employer manager, then an employer user",items:[
+["As a youth, give exit feedback on an ended job with a linked employer, rating 2","It saves."],
+["As staff, open that employer's feedback list","One youth entry shows the rating from the exit form and no comment."],
+["Open the low-rating review","The employer is flagged; choose Monitor or Ignore and give a reason."],
+["Sign in as an employer user","No individual ratings or comments are visible."]]},
+{id:"w14",title:"14. Employer Quality and Matching",who:"Employer manager",items:[
+["Employers, open one, Edit, set Status to Suspended, save","It saves."],
+["Open one of its opportunities, then Suggested youth","It says the employer is Suspended and lists nobody."],
+["Try to create a new opportunity for it","Refused."],
+["Set Status back to Active, tick Under investigation, save with no reason","Refused: a reason is required."],
+["Add a reason and save","The employer page shows it, and Suggested youth shows a quality warning with the same list and order as before."],
+["Untick the flag","The reason is cleared."]]},
+{id:"w15",title:"15. Placement Exit Feedback",who:"Placement officer, then a youth",items:[
+["As an officer, record exit feedback for an ended placement","It saves and is marked as submitted by an officer."],
+["As a youth, open the exit feedback form for your ended job and submit","It saves and is marked as submitted by the youth."],
+["Look at the confidentiality setting","It is ON by default."],
+["Change it, save, then check older feedback","Existing settings and entries are preserved."]]},
+{id:"w16",title:"16. Project Officer Permissions",who:"A one-project Placement officer, plus an administrator",items:[
+["Sign in as an officer assigned to project A","Youth lists show project A youth and shared youth only."],
+["Open a youth enrolled only in project B","Not found."],
+["Open a youth not assigned to any project","Restricted for a project officer."],
+["Try a project import and an export","They work only for the permitted project and only if the role has the permission."]]},
+{id:"w17",title:"17. Shared Employers and Opportunities",who:"Two officers on different projects",items:[
+["Add an employer as the project A officer","The project B officer sees the same employer."],
+["Add an opportunity and refer a project A youth","The referral belongs to project A."],
+["As the project B officer, refer a project B youth to the same opportunity","It works and stays separate from project A's referrals."],
+["Check each officer's referral list","Each sees only their own project's referrals and participation."]]},
+{id:"w18",title:"18. Dashboard and Analytics",who:"Administrator",items:[
+["Open the dashboard","The tiles show, including Open for opportunities (open youth out of registered)."],
+["Click a tile","The list behind it agrees with the number."],
+["Read each tile's definition","Every tile shows its approved definition."],
+["Pick a project in the selector","The youth, referral, placement and follow-up tiles change."],
+["Compare Follow-ups due with the Follow-ups page","The numbers match."],
+["Switch a youth Off on their Account tab and return","The Open for opportunities tile drops by one."]]}
 ];
 var KEY="pi360-checklist-v2",state={},total=0;
 try{state=JSON.parse(localStorage.getItem(KEY)||"{}")}catch(e){state={}}
@@ -139,7 +222,6 @@ WALK.forEach(function(g){var h=document.createElement("h3");h.textContent=g.titl
   var cb=box(id);var l=document.createElement("label");l.htmlFor=id;l.appendChild(document.createTextNode(it[0]));
   var s=document.createElement("span");s.className="exp";s.textContent="Expect: "+it[1];l.appendChild(s);
   d.appendChild(cb);d.appendChild(l);c.appendChild(d)})});
-var later=document.createElement("p");later.className="later";later.textContent="Sections 2 to 5 get their step-by-step walkthrough as we reach them.";walk.appendChild(later);
 document.getElementById("reset").onclick=function(){state={};save();document.querySelectorAll("input[type=checkbox]").forEach(function(c){c.checked=false});upd()};
 upd();
 </script>
