@@ -159,7 +159,16 @@ OTP_TOTP_ISSUER = "CAP-YEI PI 360"
 PASSWORD_RESET_TIMEOUT = int(os.environ.get("PASSWORD_RESET_TIMEOUT", 60 * 60))
 FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")
 # Email is gated by D-016/D-042. Until a provider is chosen, messages go to the log.
-EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+# For testing, setting MAILTRAP_API_TOKEN and MAILTRAP_SANDBOX_ID sends every message to that
+# Mailtrap sandbox inbox instead; nothing reaches a real mailbox. EMAIL_BACKEND still wins if set.
+MAILTRAP_API_TOKEN = os.environ.get("MAILTRAP_API_TOKEN", "")
+MAILTRAP_SANDBOX_ID = os.environ.get("MAILTRAP_SANDBOX_ID", "")
+if MAILTRAP_API_TOKEN and MAILTRAP_SANDBOX_ID:
+    ANYMAIL = {"MAILTRAP_API_TOKEN": MAILTRAP_API_TOKEN, "MAILTRAP_SANDBOX_ID": MAILTRAP_SANDBOX_ID}
+    _default_email_backend = "anymail.backends.mailtrap.EmailBackend"
+else:
+    _default_email_backend = "django.core.mail.backends.console.EmailBackend"
+EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", _default_email_backend)
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "pi360@localhost")
 # The Django admin signs in with a password only, so it stays off outside local development.
 # Staff are managed through the application (T-036).
