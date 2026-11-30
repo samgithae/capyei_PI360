@@ -26,6 +26,13 @@ REGISTRY = [
         "suggestions and can be put on the review list. Phone is added when SMS exists.",
     ),
     Setting(
+        "matching.competency_weight", "A", "Weight of the competency assessment in matching",
+        "points of 100", 10, 0,
+        "D-076/B18: a youth with a submitted assessment gets up to this many extra points in the "
+        "ranking (their average out of 5, scaled). No assessment adds nothing and takes nothing "
+        "away. It never changes the eligibility group. 0 = shown beside the match only.",
+    ),
+    Setting(
         "availability.stale_days", "A", "Days before an availability choice is called old", "days",
         180, 30,
         "An Open for opportunities choice not changed for this long is listed as old. It never "

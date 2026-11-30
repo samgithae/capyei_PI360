@@ -135,3 +135,23 @@ def test_drafts_and_superseded_assessments_do_not_reach_matching(admin, kid):
         content_type=JSON,
     )
     assert assessments.latest([kid.pk])[str(kid.pk)]["total"] == 3.0
+
+
+def test_competency_adds_admin_set_points_to_the_ranking_only(admin, sworld):
+    from apps.intelligence.models import RuleSetting
+
+    activate_compatibility()
+    strong = Participant.objects.get(full_name_source="A Strong")
+    put(admin, strong, dict.fromkeys(ALL, 5))
+    admin.post(base(strong.pk) + "/submit")
+
+    def row(name):
+        return {s["name"]: s for s in admin.get(sworld["url"]).json()["suggestions"]}[name]
+
+    assert row("A Strong")["competency_points"] == 10  # B18: 10% of the fit, set by default
+    assert row("A Strong")["score"] == 100  # the fit score itself is never changed
+    assert row("B Partial")["competency_points"] == 0  # no assessment adds and takes nothing
+    RuleSetting.objects.update_or_create(
+        key="matching.competency_weight", defaults={"value": "0"}
+    )
+    assert row("A Strong")["competency_points"] == 0  # 0 = shown beside the match only

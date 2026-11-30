@@ -1,6 +1,6 @@
 # CAPYEI meeting of 23 November 2026: decision and clarification register
 
-**PI360** · Planning document · 23 Nov 2026 · Status: **answers received 23 Nov 2026**. 20 of D-070 to D-090 are now Decided (D-089 and D-090 on 30 Nov 2026); D-077 stays Open. D-090 has no lawful basis recorded yet. See §0.
+**PI360** · Planning document · 23 Nov 2026 · Status: **answers received 23 Nov 2026**. 21 of D-070 to D-090 are now Decided (D-089, D-090 and D-077 on 30 Nov 2026). D-090 has no lawful basis recorded yet: the answer is awaited. See §0.
 
 ## 0. Answers received (23 Nov 2026)
 
@@ -10,14 +10,14 @@ Where an answer differs from a recommendation in §3, **the answer wins**. §3 i
 
 | Status | Decisions |
 |---|---|
-| **Decided** | D-070, D-071, D-072, D-073, D-074, D-075, D-076, D-078, D-079, D-080, D-081, D-082, D-083, D-084, D-085, D-086, D-087, D-088, D-089, D-090. Older: D-052, D-054, D-065. |
-| **Open, partly answered** | D-077 (criteria B19 and the employer aggregate minimum A6 pending). Older: D-053, D-055, D-056, D-057, D-062, D-063, D-066. |
+| **Decided** | D-070, D-071, D-072, D-073, D-074, D-075, D-076, D-078, D-079, D-080, D-081, D-082, D-083, D-084, D-085, D-086, D-087, D-088, D-089, D-090, D-077. Older: D-052, D-054, D-065. |
+| **Open** | Older: D-053, D-055, D-056, D-057, D-062, D-063, D-066. |
 
 Answers that **reverse** a recommendation in §3:
 - **D-070:** rename in the database and API too, not only on screens.
 - **D-073:** employment never closes Open for Opportunities. Never-placed youth default to Open.
 - **D-075:** only Administrators and Placement officers record assessments. Trainers, Assessors and Project officers do not.
-- **D-077:** employers may see aggregates (A6), once a minimum count is set.
+- **D-077:** decided 30 Nov 2026: employers see no aggregate in the pilot (A6, replaces the earlier 'with safeguards' answer).
 - **D-078:** the review outcomes are Monitor or Ignore only.
 - **D-081:** one active placement, not concurrent ones.
 - **D-082:** Yes/No only, with no "Prefer not to say". An optional description if Yes.
@@ -259,6 +259,7 @@ These are the questions CAP-YEI must answer before the meeting requirements can 
   - (c) until the instrument is approved (D-074).
   - Then (a), as a new draft rule version approved under D-009.
   - Never (b) in the pilot.
+- **Decided 30 Nov 2026 (B18):** option (a). The competency average adds up to **10 points** to the fit score for ranking only (setting `matching.competency_weight`, 0 to 100, changed by an Administrator on the Rules settings page; 0 = shown beside the match only). No assessment adds and takes nothing away. It never changes the eligibility group and is never mandatory.
 - **Blocks:** NEW-030 to NEW-032.
 - **Approver:** CAP-YEI placement lead (rule approver per D-009).
 
@@ -282,6 +283,7 @@ These are the questions CAP-YEI must answer before the meeting requirements can 
   - (b) Useful feedback to employers, but a re-identification risk when n is small.
   - (c) Loses the breakdown CAP-YEI asked for.
 - **Recommendation:** (a). Revisit (b) after the pilot, with the DPO.
+- **Decided 30 Nov 2026:** option (a). B19: the five criteria are final. B20: scale 1 Very Poor to 5 Excellent. A6: employers see no aggregate in the pilot; revisit with the DPO after the pilot.
 - **Blocks:** NEW-026, NEW-027, NEW-029.
 - **Approver:** CAP-YEI placement lead.
 

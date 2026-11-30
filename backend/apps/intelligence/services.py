@@ -499,15 +499,22 @@ def suggest_youth(opportunity_id, visible_ids, today: date, limit: int = 50) -> 
     for pid, y in youth.items():
         a = compatibility.assess(version.definition, opp, y["snapshot"], today)
         rows.append({"participant_id": pid, "name": y["name"], **a})
-    # B-COMP: shown beside the match, never scored or used to filter until a weight is approved
-    # (D-076). No assessment is simply "none", never a gap.
+    # B-COMP (D-076, B18 decided 30 Nov: 10 points, admin-changeable): extra ranking points, never a
+    # filter. No assessment is simply "none", never a gap.
     competency = assessments.latest([r["participant_id"] for r in rows])
+    weight = max(0, min(100, setting("matching.competency_weight")))  # B18, admin-set
     for r in rows:
         r["competency"] = competency.get(str(r["participant_id"]))
+        # Extra ranking points only: the fit score and the group are never altered.
+        r["competency_points"] = (
+            round(weight * r["competency"]["total"] / 5)
+            if r["competency"] and r["score"] is not None
+            else 0
+        )
     rows.sort(
         key=lambda r: (
             compatibility.GROUP_ORDER[r["group"]],
-            -(r["score"] if r["score"] is not None else -1),
+            -((r["score"] + r["competency_points"]) if r["score"] is not None else -1),
             -r["preferred_met"],  # the interim count while weights are undecided (D-009)
             -(r["met"] / r["checked"] if r["checked"] else 0),
             -r["met"],

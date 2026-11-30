@@ -31,6 +31,7 @@ interface Suggestion {
   preferred_met: number;
   preferred_total: number;
   competency: { total: number | null; answered: number; of: number } | null;
+  competency_points?: number;
   coverage: number | null;
   checks: Check[];
   missing: string[];
@@ -287,7 +288,7 @@ export function SuggestedYouth({
                     )}
                     <span className="text-sm text-muted-foreground">
                       {s.competency && s.competency.total !== null
-                        ? `Competency ${s.competency.total.toFixed(1)} of 5 (${s.competency.answered} of ${s.competency.of} criteria)`
+                        ? `Competency ${s.competency.total.toFixed(1)} of 5 (${s.competency.answered} of ${s.competency.of} criteria)${s.competency_points ? `, +${s.competency_points} ranking points` : ''}`
                         : 'No competency assessment'}
                     </span>
                     {s.preferred_total > 0 && (

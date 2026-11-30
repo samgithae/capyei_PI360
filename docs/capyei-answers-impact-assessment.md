@@ -32,8 +32,8 @@ Companion documents, updated to match:
 | D-073 Open for Opportunities | B9–B12 | **Decided** | **C-1:** the default for youth who are placed now or were placed before. |
 | D-074 Instrument | B13 | **Decided:** one instrument, 6 competencies, 26 criteria | — |
 | D-075 Who assesses | B16, B17 | **Decided:** Administrators and Placement officers; the first assessment is at the end of training | An approval step (B16) and a reassessment interval (B17). |
-| D-076 Assessments in matching | B18 | **Decided:** assessments are a weighted factor | The weight. |
-| D-077 Employer ratings | B19, B20, A6 | **Open** | The five criteria (B19); the minimum count before employers see aggregates (A6). The scale is decided: 1 Very Poor to 5 Excellent. |
+| D-076 Assessments in matching | B18 | **Decided:** weighted factor, 10 points of 100, Administrator-changeable (30 Nov) | Nothing. |
+| D-077 Employer ratings | B19, B20, A6 | **Decided 30 Nov:** five criteria final; no employer aggregate in the pilot | Nothing. The scale is decided: 1 Very Poor to 5 Excellent. |
 | D-078 Employer alerts | B21–B23 | **Decided** | — |
 | D-079 Exit feedback | A4 | **Decided** | — |
 | D-080 Follow-up data | A3, B25–B27 | **Decided** | — |
@@ -169,7 +169,7 @@ Every migration is preserved and reversible. The rename uses no drop-and-recreat
 | **1. Foundations** | M1 rename (backend, API, frontend, imports, help guides); Project officer role and isolation suite; bulk verification; review flag (four triggers) | C-2 for export only |
 | **2. Placements and availability** | M3 one active placement plus "changed employer"; follow-up outcomes, types, reasons, salary, self-employment; Open for Opportunities with history and matching exclusion; exit feedback with confidentiality per record | C-1, C-3 |
 | **3. Courses, disability, self-registration** | M2 shared courses plus Go Blue courses 001–007; disability field with audited access; self-registration with duplicate flagging and queue | D-090 before switching on for real youth; the setup sheet (B3) when import starts |
-| **4. Assessments and employer quality** | Assessment instrument (26 criteria, 1–5, averages, history); employer rating scale, alerts and review outcomes; employer-quality warning; B-COMP factor built with its weight unset | B18 weight, B19 criteria, A6 minimum count (aggregates stay off) |
+| **4. Assessments and employer quality** | Assessment instrument (26 criteria, 1–5, averages, history); employer rating scale, alerts and review outcomes; employer-quality warning; B-COMP factor (10 points, Administrator-changeable) | Nothing (B18, B19, A6 decided 30 Nov) |
 | **5. Reporting and UAT** | Metrics labelled "not approved" until B43; retention 3/6/12 months split two ways; Playwright scenarios; UAT | B43 |
 
 Privacy rule for every phase: features with new sensitive data can be built and tested on synthetic data now. They are **switched on for real youth only after the DPO confirms A2/D-090**.
