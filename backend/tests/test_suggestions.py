@@ -23,11 +23,14 @@ def api(user):
     return c
 
 
-def activate_compatibility():
+def activate_compatibility(competency=None):
     initial_rules.load()
     v = RuleVersion.objects.get(rule_set__code="compatibility-default")
-    for p in v.definition["parameters"].values():
-        p.update(value=1, approved=True)
+    for name, p in v.definition["parameters"].items():
+        if name != "w_competency":  # already decided (D-076): 10 points
+            p.update(value=1, approved=True)
+    if competency is not None:
+        v.definition["parameters"]["w_competency"]["value"] = competency
     v.status = RuleVersion.ACTIVE
     v.save()
 

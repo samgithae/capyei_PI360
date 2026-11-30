@@ -466,6 +466,20 @@ def check_employer_reviews(today: date) -> dict:
     return {"enabled": True, "checked": checked, "opened": opened}
 
 
+DEFAULT_COMPETENCY_WEIGHT = 10  # B18 (D-076); used by a version made before w_competency existed
+
+
+def competency_weight(version) -> int:
+    """Extra ranking points for the trainer competency assessment, from the version in force
+    (parameter w_competency), so changing it goes through review like any other weight."""
+    d = version.definition if isinstance(version.definition, dict) else {}
+    p = (d.get("parameters") or {}).get("w_competency")
+    v = p.get("value") if isinstance(p, dict) else None
+    if isinstance(v, bool) or not isinstance(v, int | float):
+        return DEFAULT_COMPETENCY_WEIGHT
+    return max(0, min(100, round(v)))
+
+
 def suggest_youth(opportunity_id, visible_ids, today: date, limit: int = 50) -> dict | None:
     """Rank the youth the caller may see against one opportunity. None when the opportunity
     does not exist. Youth with no recorded capability facts are counted, not ranked. Nothing is
@@ -513,10 +527,10 @@ def suggest_youth(opportunity_id, visible_ids, today: date, limit: int = 50) -> 
     for pid, y in youth.items():
         a = compatibility.assess(version.definition, opp, y["snapshot"], today)
         rows.append({"participant_id": pid, "name": y["name"], **a})
-    # B-COMP (D-076, B18 decided 30 Nov: 10 points, admin-changeable): extra ranking points, never a
+    # B-COMP (D-076, B18: 10 points, set in the rule version): extra ranking points, never a
     # filter. No assessment is simply "none", never a gap.
     competency = assessments.latest([r["participant_id"] for r in rows])
-    weight = max(0, min(100, setting("matching.competency_weight")))  # B18, admin-set
+    weight = competency_weight(version)
     for r in rows:
         r["competency"] = competency.get(str(r["participant_id"]))
         # Extra ranking points only: the fit score and the group are never altered.

@@ -157,6 +157,16 @@ COMPATIBILITY = {
         "w_availability": _undecided("Weight: availability", "D-009", "weight"),
         "w_interests": _undecided("Weight: interests", "D-009", "weight"),
         "w_conditions": _undecided("Weight: work conditions", "D-009", "weight"),
+        # Decided (D-076, B18): not a factor and not a filter. Extra ranking points for a youth
+        # with a submitted trainer competency assessment: average out of 5, scaled to this.
+        "w_competency": {
+            "label": "Trainer competency assessment: extra ranking points",
+            "value": 10, "approved": True, "decision": "D-076", "unit": "points of 100",
+            "note": "A youth with a submitted assessment gets up to this many extra points in "
+            "the ranking (their average out of 5, scaled). No assessment adds nothing and "
+            "takes nothing away. It never changes the eligibility group. 0 = shown beside "
+            "the match only.",
+        },
         "theta_distance_km": _undecided(
             "Distance that counts as near the workplace", "D-008", "km",
             "Used when the opportunity's location is prepared, before the check runs.",
@@ -167,7 +177,8 @@ COMPATIBILITY = {
         "A missing value is unknown, never a fail. Preferred factors give a score and a "
         "coverage figure; CAP-YEI may prefer a simple count of factors met (D-009). The "
         "officer accepts or overrides every suggestion with a reason. A YDM factor is not "
-        "included; it can be added only after D-001 and D-008."
+        "included; it can be added only after D-001 and D-008. The trainer competency assessment "
+        "is not a factor: its weight w_competency only adds ranking points (D-076)."
     ),
 }  # fmt: skip
 

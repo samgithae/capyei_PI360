@@ -27,12 +27,18 @@ def test_no_number_is_invented(code):
     """Every parameter is empty, unapproved and names the decision that will set it; no factor
     carries a number of its own."""
     definition = SPECS[code]["definition"]
+    decided = {"w_competency": 10}  # D-076/B18 is decided: a stated number, already approved
     for name, p in definition["parameters"].items():
+        if name in decided:
+            assert p["value"] == decided[name] and p["approved"] is True, name
+            continue
         assert p["value"] is None, name
         assert p["approved"] is False, name
         assert p["decision"].startswith("D-"), name
         assert p["label"], name
-    assert pi360_rules.unapproved(definition) == sorted(definition["parameters"])
+    assert pi360_rules.unapproved(definition) == sorted(
+        n for n in definition["parameters"] if n not in decided
+    )
     for f in definition["factors"]:
         assert isinstance(f["value"], dict) and set(f["value"]) <= {"param", "field"}, f["code"]
         assert not isinstance(f.get("weight"), (int, float)), f["code"]

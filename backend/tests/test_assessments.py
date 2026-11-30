@@ -137,9 +137,7 @@ def test_drafts_and_superseded_assessments_do_not_reach_matching(admin, kid):
     assert assessments.latest([kid.pk])[str(kid.pk)]["total"] == 3.0
 
 
-def test_competency_adds_admin_set_points_to_the_ranking_only(admin, sworld):
-    from apps.intelligence.models import RuleSetting
-
+def test_competency_adds_version_set_points_to_the_ranking_only(admin, sworld):
     activate_compatibility()
     strong = Participant.objects.get(full_name_source="A Strong")
     put(admin, strong, dict.fromkeys(ALL, 5))
@@ -151,5 +149,29 @@ def test_competency_adds_admin_set_points_to_the_ranking_only(admin, sworld):
     assert row("A Strong")["competency_points"] == 10  # B18: 10% of the fit, set by default
     assert row("A Strong")["score"] == 100  # the fit score itself is never changed
     assert row("B Partial")["competency_points"] == 0  # no assessment adds and takes nothing
-    RuleSetting.objects.update_or_create(key="matching.competency_weight", defaults={"value": "0"})
-    assert row("A Strong")["competency_points"] == 0  # 0 = shown beside the match only
+
+
+def test_a_weight_of_zero_shows_the_assessment_without_changing_the_ranking(admin, sworld):
+    activate_compatibility(competency=0)  # set in the rule version
+    strong = Participant.objects.get(full_name_source="A Strong")
+    put(admin, strong, dict.fromkeys(ALL, 5))
+    admin.post(base(strong.pk) + "/submit")
+    got = {s["name"]: s for s in admin.get(sworld["url"]).json()["suggestions"]}
+    assert got["A Strong"]["competency_points"] == 0
+    assert got["A Strong"]["competency"] is not None  # still shown beside the match
+
+
+def test_a_version_without_the_parameter_uses_the_decided_default():
+    from types import SimpleNamespace
+
+    from apps.intelligence import services
+
+    old = SimpleNamespace(definition={"factors": [], "parameters": {}})
+    assert services.competency_weight(old) == 10
+    new = lambda v: SimpleNamespace(  # noqa: E731
+        definition={"parameters": {"w_competency": {"value": v, "approved": True}}}
+    )
+    assert services.competency_weight(new(25)) == 25
+    assert services.competency_weight(new(400)) == 100
+    assert services.competency_weight(new(-3)) == 0
+    assert services.competency_weight(new(None)) == 10

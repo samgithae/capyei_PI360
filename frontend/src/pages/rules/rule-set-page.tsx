@@ -1,13 +1,7 @@
-import { useState } from 'react';
-import { useAuth } from '@/auth/auth-context';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { Link, useParams } from 'react-router';
-import { toast } from 'sonner';
 import { api, ApiError } from '@/lib/api';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import {
   Table,
   TableBody,
@@ -23,90 +17,6 @@ import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { when, type RuleSetDetail } from './rules-shared';
-
-interface SettingRow {
-  key: string;
-  value: number;
-  default: number;
-}
-const WEIGHT_KEY = 'matching.competency_weight';
-
-/**
- * The weight of the trainer competency assessment in suggestions. It is the same number as in
- * Rules > Settings, so the two never disagree; it never changes the eligibility group.
- */
-function CompetencyWeight() {
-  const { can } = useAuth();
-  const canEdit = can('intelligence.manage_rules');
-  const qc = useQueryClient();
-  const [draft, setDraft] = useState<string | null>(null);
-  const [error, setError] = useState('');
-  const q = useQuery({
-    queryKey: ['rule-settings'],
-    queryFn: () => api<SettingRow[]>('/rules/settings'),
-  });
-  const save = useMutation({
-    mutationFn: (value: number) =>
-      api<SettingRow[]>('/rules/settings', {
-        method: 'PUT',
-        body: JSON.stringify({ values: { [WEIGHT_KEY]: value } }),
-      }),
-    onSuccess: () => {
-      toast.success('Competency weight saved.');
-      setDraft(null);
-      setError('');
-      void qc.invalidateQueries({ queryKey: ['rule-settings'] });
-    },
-    onError: (e) =>
-      setError(e instanceof ApiError ? e.message : 'Could not save.'),
-  });
-  const row = q.data?.find((r) => r.key === WEIGHT_KEY);
-  if (!row) return null;
-  const value = draft ?? String(row.value);
-  const n = Number(value);
-  const valid = value !== '' && Number.isInteger(n) && n >= 0 && n <= 100;
-  return (
-    <Section
-      title="Trainer competency assessment"
-      description="Six IYLDP/YDM categories, scored 1 to 5 by authorised trainers. A youth's latest submitted average adds up to the weight below to their suggestion score. No assessment adds nothing and takes nothing away."
-    >
-      <div className="space-y-1">
-        <Label htmlFor="competency-weight">Weight in suggestions</Label>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            id="competency-weight"
-            type="number"
-            min={0}
-            max={100}
-            className="w-28"
-            disabled={!canEdit}
-            value={value}
-            onChange={(e) => setDraft(e.target.value)}
-          />
-          <span className="text-sm text-muted-foreground">
-            points of 100 (now {row.value}; starting value {row.default})
-          </span>
-          {canEdit && (
-            <Button
-              disabled={
-                !valid || draft === null || n === row.value || save.isPending
-              }
-              onClick={() => save.mutate(n)}
-            >
-              {save.isPending ? 'Saving...' : 'Save weight'}
-            </Button>
-          )}
-        </div>
-        <p className="text-xs text-muted-foreground">
-          0 means the assessment is shown beside the match only. It never
-          changes whether a youth is eligible. Changes are recorded in the audit
-          trail.
-        </p>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-      </div>
-    </Section>
-  );
-}
 
 /** One rule set and all its versions, newest first. */
 export function RuleSetPage() {
@@ -181,7 +91,6 @@ export function RuleSetPage() {
           />
         )}
       </Section>
-      {r.code === 'compatibility-default' && <CompetencyWeight />}
       <DataCard
         title="Versions"
         description="A version in force is never edited. To change the rules, copy a version, edit the copy and send it for review."
