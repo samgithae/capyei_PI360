@@ -73,6 +73,20 @@ export function RuleSettingsPage() {
     onError: (e) =>
       setError(e instanceof ApiError ? e.message : 'Could not save.'),
   });
+  const flag = useMutation({
+    mutationFn: () =>
+      api<{ required: boolean; flagged: number }>(
+        '/contact-verification/flag-unverified',
+        { method: 'POST' },
+      ),
+    onSuccess: (r) =>
+      toast.success(
+        r.required
+          ? `${r.flagged} youth put on the review list.`
+          : 'Verification is not required yet, so nothing was flagged.',
+      ),
+    onError: () => toast.error('Could not flag youth.'),
+  });
   if (q.isError)
     return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <LoadingState />;
@@ -144,6 +158,13 @@ export function RuleSettingsPage() {
               Discard changes
             </Button>
           )}
+          <Button
+            variant="outline"
+            disabled={flag.isPending}
+            onClick={() => flag.mutate()}
+          >
+            Flag youth with unverified e-mail
+          </Button>
         </div>
       )}
     </div>
