@@ -10,6 +10,7 @@ from django.db.models import Count, Min, ProtectedError, Sum
 from django.dispatch import Signal
 from django.utils import timezone
 
+from apps.api import notify
 from apps.api.archive import archived_filter
 from apps.audit import services as audit
 from apps.configuration import services as configuration
@@ -559,6 +560,7 @@ def transition(*, actor, opportunity, to, reason="", today=None):
     if to == Opportunity.OPEN and (
         opportunity.publish_requested_at or opportunity.publish_declined_at
     ):
+        notify.resolve(f"publish:{opportunity.pk}")
         opportunity.publish_requested_at = opportunity.publish_declined_at = None
         opportunity.publish_requested_by = opportunity.publish_declined_reason = ""
         fields += [
@@ -599,6 +601,11 @@ def request_publish(*, actor, opportunity, label, today=None):
         actor=actor, action="opportunity.publish_requested", object_type="opportunity",
         object_id=opportunity.pk, after={"status": opportunity.status},
     )  # fmt: skip
+    notify.notify(
+        "employer", title=f"{opportunity.employer.name} asks to open “{opportunity.title}”",
+        link=f"/opportunities/{opportunity.pk}", permission="employers.edit",
+        group_key=f"publish:{opportunity.pk}",
+    )  # fmt: skip
     return opportunity
 
 
@@ -623,6 +630,7 @@ def decline_publish(*, actor, opportunity, reason):
         raise RuleViolation("status", "Nothing is waiting for approval.", "not_requested")
     if not reason:
         raise RuleViolation("reason", "Say why, so the company can fix it.", "reason_required")
+    notify.resolve(f"publish:{opportunity.pk}")
     opportunity.publish_requested_at, opportunity.publish_requested_by = None, ""
     opportunity.publish_declined_at = timezone.now()
     opportunity.publish_declined_reason = reason[:500]
@@ -1296,6 +1304,11 @@ def open_review(*, employer_id, reasons, ratings_count, today):
         actor=None, action="employer.review_opened", object_type="employer",
         object_id=employer_id, after={"reasons": list(reasons), "ratings": ratings_count},
     )  # fmt: skip
+    notify.notify(
+        "employer", title=f"{review.employer.name} needs a review",
+        link="/employers/reviews", permission="employers.review",
+        group_key=f"employer-review:{review.pk}",
+    )  # fmt: skip
     return review
 
 
@@ -1318,6 +1331,7 @@ def decide_review(*, actor, review, outcome, reason):
         object_id=review.employer_id, before={"status": "open"},
         after={"status": "closed", "outcome": outcome}, reason=reason,
     )  # fmt: skip
+    notify.resolve(f"employer-review:{review.pk}")
     return review
 
 

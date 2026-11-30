@@ -16,6 +16,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 import pi360_rules
+from apps.api import notify
 from apps.audit import services as audit
 
 from .models import RuleSet, RuleVersion
@@ -250,6 +251,11 @@ def submit(*, actor, version) -> RuleVersion:
     v.status, v.submitted_by, v.submitted_at = RuleVersion.IN_REVIEW, actor, timezone.now()
     v.save()
     _record(actor, "rule_version.submitted", v, before)
+    notify.notify(
+        "rules", title=f"Rule version {v.number} of {v.rule_set.name} waits for approval",
+        link=f"/rules/versions/{v.pk}", permission="intelligence.approve_rules",
+        group_key=f"rule:{v.pk}",
+    )  # fmt: skip
     return v
 
 
@@ -266,6 +272,13 @@ def send_back(*, actor, version, note) -> RuleVersion:
     v.approved_by = v.approved_at = None
     v.save()
     _record(actor, "rule_version.returned", v, before, reason=note.strip())
+    notify.resolve(f"rule:{v.pk}")
+    if v.submitted_by_id:
+        notify.notify(
+            "rules", title=f"Rule version {v.number} of {v.rule_set.name} was sent back",
+            link=f"/rules/versions/{v.pk}", user_ids=[v.submitted_by_id],
+            group_key=f"rule-back:{v.pk}",
+        )  # fmt: skip
     return v
 
 
@@ -286,6 +299,7 @@ def approve(*, actor, version, note="") -> RuleVersion:
     v.status, v.approved_by, v.approved_at = RuleVersion.APPROVED, actor, timezone.now()
     v.save()
     _record(actor, "rule_version.approved", v, before, reason=note.strip())
+    notify.resolve(f"rule:{v.pk}")
     return v
 
 

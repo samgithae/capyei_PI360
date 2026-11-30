@@ -28,8 +28,9 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from apps.audit import services as audit
 from apps.api import email as email_service
+from apps.api import notify
+from apps.audit import services as audit
 
 from . import lockout, mfa
 from .middleware import STARTED
@@ -148,6 +149,12 @@ class LoginView(_AuthView):
                     object_type="user",
                     object_id=known.pk if known else "unknown",
                 )
+                if known:
+                    notify.notify(
+                        "security", title=f"{known.get_username()} was locked out",
+                        link="/administration/users", permission="identity.manage_users",
+                        group_key=f"lockout:{known.pk}",
+                    )  # fmt: skip
             raise InvalidCredentials
         if mfa.required_for(user):
             request.session.cycle_key()

@@ -326,6 +326,23 @@ def own_reasons() -> list[dict]:
     ]
 
 
+def _tell_officer(r, what: str) -> None:
+    """The employer moved a referral: the officer it is assigned to (else the project's
+    referral officers) and the Administrators are told. Names the youth and the new stage only."""
+    from apps.api import notify
+    from apps.participants import services as participants
+
+    r.refresh_from_db()
+    name = participants.display_name(r.participant)
+    ids = [r.assigned_to_id] if r.assigned_to_id else []
+    projects = [str(i) for i in r.participant.enrollments.values_list("project_id", flat=True)]
+    notify.notify(
+        "referral", title=f"Referral of {name}: {what}", link=f"/referrals/{r.pk}",
+        permission="referrals.edit", project_ids=projects, user_ids=ids,
+        group_key=f"referral:{r.pk}",
+    )  # fmt: skip
+
+
 def move_own_referral(*, actor, employer_id, pk, to, reason_id=None, note="", people) -> dict:
     r = _referral(employer_id, pk)
     if to not in EMPLOYER_MOVES:
@@ -333,12 +350,14 @@ def move_own_referral(*, actor, employer_id, pk, to, reason_id=None, note="", pe
             "to", "Only the PI360 placement team can make this change.", "staff_only"
         )
     services.transition(actor=actor, referral=r, to=to, reason_id=reason_id, note=note)
+    _tell_officer(r, f"{dict(r.STAGES).get(to, to).lower()} (set by the employer)")
     return own_referral(employer_id, pk, people=people)
 
 
 def set_own_interview(*, actor, employer_id, pk, at, place="", note="", people) -> dict:
     r = _referral(employer_id, pk)
     services.set_interview(actor=actor, referral=r, at=at, place=place, note=note)
+    _tell_officer(r, "interview set by the employer")
     return own_referral(employer_id, pk, people=people)
 
 

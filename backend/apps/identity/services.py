@@ -6,6 +6,7 @@ from datetime import datetime
 from django.db import transaction
 from django.utils import timezone
 
+from apps.api import notify
 from apps.audit import services as audit
 
 from .catalogue import BY_CODE, GRANT_ONLY, ROLE_ASSIGNABLE
@@ -133,6 +134,11 @@ def assign_role(*, actor, user, role):
             object_id=user.pk,
             after={"role": role.name},
         )
+        notify.notify(
+            "admin", title=f"{user.get_username()} was given the {role.name} role",
+            link="/administration/users", permission="identity.manage_users",
+            group_key=f"role:{user.pk}",
+        )  # fmt: skip
 
 
 @transaction.atomic
@@ -249,6 +255,11 @@ def create_pending_account(*, actor, email, role_name):
         object_id=user.pk,
         after={"role": role_name},
     )
+    notify.notify(
+        "admin", title=f"New staff account created for {email}",
+        link="/administration/users", permission="identity.manage_users",
+        group_key=f"account:{user.pk}",
+    )  # fmt: skip
     return user
 
 

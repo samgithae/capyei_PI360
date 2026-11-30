@@ -4,8 +4,6 @@
 
 from datetime import timedelta
 
-import pytest
-from django.contrib.auth.models import User
 from django.utils import timezone
 
 from apps.api import notify
@@ -86,3 +84,176 @@ def test_purge_after_30_days(make_user, world):
 def test_no_handler_is_a_no_op(monkeypatch):
     monkeypatch.setattr(notify, "_handler", None)
     notify.notify("k", title="t", link="/", permission="x")
+
+
+# ---- Slice 2: the daily digest -------------------------------------------------------------
+
+from datetime import date, datetime  # noqa: E402
+
+from django.core import mail  # noqa: E402
+
+from apps.notifications import digest, schedule  # noqa: E402
+from apps.notifications.models import DigestRun  # noqa: E402
+
+MON, SAT = date(2026, 11, 30), date(2026, 11, 28)
+
+
+def _flagged_for(make_user, youth, enrollment, name="dg"):
+    project_id = youth.enrollments.first().project_id
+    u = _staff(make_user, name, project_id, role="Placement officer")
+    u.email = f"{name}@example.org"
+    u.save()
+    Participant.objects.filter(pk=youth.pk).update(
+        review_state=Participant.REVIEW_NEEDED, review_reason="self_edit"
+    )
+    return u
+
+
+def test_digest_sends_counts_only_once_a_day(make_user, world, youth, enrollment):
+    u = _flagged_for(make_user, youth, enrollment)
+    first = digest.send_all(day=MON)
+    assert first["sent"] >= 1 and DigestRun.objects.filter(user=u, run_date=MON).exists()
+    msg = [m for m in mail.outbox if u.email in m.to][0]
+    assert youth.full_name_source not in msg.body and "need" in msg.body
+    again = digest.send_all(day=MON)  # a restart repeats the job: no second e-mail
+    assert again["sent"] == 0
+    assert len([m for m in mail.outbox if u.email in m.to]) == 1
+    assert Notification.objects.filter(recipient=u, kind="digest").count() == 1
+
+
+def test_digest_skips_weekends_unless_forced(make_user, world, youth, enrollment):
+    _flagged_for(make_user, youth, enrollment, "dg2")
+    assert digest.send_all(day=SAT)["skipped"] == "weekend"
+    assert not DigestRun.objects.exists()
+    assert digest.send_all(day=SAT, force=True)["sent"] >= 1
+
+
+def test_digest_is_silent_when_nothing_is_open(make_user, world):
+    u = _staff(make_user, "quiet")
+    u.email = "quiet@example.org"
+    u.save()
+    digest.send_all(day=MON)
+    assert not [m for m in mail.outbox if "quiet@example.org" in m.to]
+
+
+def test_scheduler_runs_each_job_once_after_its_time():
+    nairobi = schedule.TZ
+    before = datetime(2026, 11, 30, 5, 0, tzinfo=nairobi)
+    assert schedule.due(before, set()) == []
+    at = datetime(2026, 11, 30, 6, 1, tzinfo=nairobi)
+    names = [n for n, _ in schedule.due(at, set())]
+    assert "send_daily_digest" in names and "purge_notifications" in names
+    done = {(at.date(), n) for n in names}
+    assert schedule.due(at, done) == []
+
+
+def test_user_ids_tells_that_person_and_administrators_only(make_user, world):
+    a = _staff(make_user, "assignee")
+    b = _staff(make_user, "bystander")
+    notify.notify("referral", title="X", link="/referrals/1", user_ids=[a.pk])
+    assert Notification.objects.filter(recipient=a).exists()
+    assert not Notification.objects.filter(recipient=b).exists()
+
+
+def test_urgent_item_is_also_e_mailed(make_user, world):
+    a = _staff(make_user, "urgent1")
+    a.email = "urgent1@example.org"
+    a.save()
+    notify.notify("security", title="Audit check failed", link="/audit", user_ids=[a.pk],
+                  urgent=True)  # fmt: skip
+    msgs = [m for m in mail.outbox if "urgent1@example.org" in m.to]
+    assert len(msgs) == 1 and "Audit check failed" in msgs[0].body
+
+
+# ---- Slice 3 and 4: more events, preferences ---------------------------------------------------
+
+
+def test_muting_a_group_stops_that_group_but_never_security(make_user, world):
+    u = _staff(make_user, "mutes")
+    services.set_preferences(u, muted_groups=["employers"])
+    notify.notify("employer", title="E", link="/x", user_ids=[u.pk])
+    notify.notify("security", title="S", link="/x", user_ids=[u.pk])
+    kinds = set(Notification.objects.filter(recipient=u).values_list("kind", flat=True))
+    assert kinds == {"security"}
+
+
+def test_preferences_api_is_per_person(make_user, world):
+    a, b = _staff(make_user, "pa"), _staff(make_user, "pb")
+    ca = client_for(a)
+    r = ca.put(f"{N}/preferences", {"muted_groups": ["imports"], "digest_email": False},
+               content_type=JSON)  # fmt: skip
+    assert r.status_code == 200
+    assert [g["on"] for g in r.json()["groups"] if g["code"] == "imports"] == [False]
+    assert client_for(b).get(f"{N}/preferences").json()["digest_email"] is True
+
+
+def test_digest_email_off_keeps_the_bell_summary(make_user, world, youth, enrollment):
+    u = _flagged_for(make_user, youth, enrollment, "noemail")
+    services.set_preferences(u, digest_email=False)
+    digest.send_all(day=MON)
+    assert not [m for m in mail.outbox if u.email in m.to]
+    assert Notification.objects.filter(recipient=u, kind="digest").exists()
+
+
+def test_audit_chain_failure_is_urgent_and_e_mailed(make_user, world, monkeypatch):
+    import pytest
+    from django.core.management import call_command
+    from django.core.management.base import CommandError
+
+    from apps.audit import services as audit_services
+
+    a = make_user("auditor", "Administrator")
+    a.email = "auditor@example.org"
+    a.save()
+    monkeypatch.setattr(
+        audit_services, "verify_chain",
+        lambda: type("R", (), {"ok": False, "first_bad_id": 1, "problem": "x", "checked": 0})(),
+    )  # fmt: skip
+    with pytest.raises(CommandError):
+        call_command("verify_audit_chain")
+    row = Notification.objects.filter(recipient=a, kind="security").first()
+    assert row and row.urgent
+    assert [m for m in mail.outbox if "auditor@example.org" in m.to]
+
+
+def test_new_account_and_role_tell_administrators_only(make_user, world):
+    admin = make_user("boss", "Administrator")
+    officer_user = _staff(make_user, "plain")
+    identity.create_pending_account(actor=admin, email="new.staff@example.org",
+                                    role_name="Placement officer")  # fmt: skip
+    assert Notification.objects.filter(recipient=admin, kind="admin").exists()
+    assert not Notification.objects.filter(recipient=officer_user).exists()
+
+
+def test_import_upload_tells_approvers_and_cancel_clears_it(make_user, world):
+    approver = make_user("approver", "Administrator")
+    notify.notify("import", title="Import a.csv is ready", link="/imports/1",
+                  permission="imports.commit", group_key="import:1")  # fmt: skip
+    mine = Notification.objects.filter(recipient=approver, kind="import")
+    assert mine.filter(read_at__isnull=True).count() == 1
+    notify.resolve("import:1")
+    assert mine.filter(read_at__isnull=True).count() == 0
+
+
+def test_employer_moving_a_referral_tells_the_assigned_officer_only(make_user):
+    from datetime import date, timedelta
+
+    from apps.employers.models import Employer, Opportunity
+    from apps.referrals import own
+    from apps.referrals.models import Referral
+
+    officer_user = make_user("refofficer", "Placement officer")
+    other = make_user("refother", "Placement officer")
+    youth_row = Participant.objects.create(full_name_source="Test Youth R")
+    opp = Opportunity.objects.create(
+        employer=Employer.objects.create(name="Acme"), title="Clerk", status=Opportunity.OPEN,
+        closing_date=date.today() + timedelta(days=30),
+    )  # fmt: skip
+    r = Referral.objects.create(
+        participant=youth_row, opportunity=opp, stage=Referral.SUBMITTED,
+        assigned_to=officer_user,
+    )  # fmt: skip
+    own._tell_officer(r, "under review (set by the employer)")
+    mine = Notification.objects.get(recipient=officer_user, kind="referral")
+    assert mine.link == f"/referrals/{r.pk}" and "Test Youth R" in mine.title
+    assert not Notification.objects.filter(recipient=other, kind="referral").exists()

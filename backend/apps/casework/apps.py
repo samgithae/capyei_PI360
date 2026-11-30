@@ -30,3 +30,9 @@ class CaseworkConfig(AppConfig):
             services.close_availability_on_placement,
             dispatch_uid="casework.close_availability_on_placement",
         )
+
+        from apps.api import digest
+
+        from . import digest_lines
+
+        digest.register(digest_lines.lines)

@@ -19,6 +19,29 @@ class NotificationsView(APIView):
         return Response(services.summary(request.user))
 
 
+class PreferencesSerializer(serializers.Serializer):
+    muted_groups = serializers.ListField(child=serializers.CharField(), required=False)
+    digest_email = serializers.BooleanField(required=False)
+
+
+class PreferencesView(APIView):
+    permission_classes = [IsAuthenticated]  # each person changes only their own
+
+    @extend_schema(operation_id="notification_preferences_get", responses={200: dict})
+    def get(self, request):
+        return Response(services.preferences(request.user))
+
+    @extend_schema(
+        operation_id="notification_preferences_put",
+        request=PreferencesSerializer,
+        responses={200: dict},
+    )
+    def put(self, request):
+        s = PreferencesSerializer(data=request.data)
+        s.is_valid(raise_exception=True)
+        return Response(services.set_preferences(request.user, **s.validated_data))
+
+
 class NotificationsReadView(APIView):
     permission_classes = [IsAuthenticated]
 

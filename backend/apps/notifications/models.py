@@ -23,3 +23,36 @@ class Notification(models.Model):
 
     def __str__(self):
         return f"{self.kind}: {self.title}"
+
+
+class DigestRun(models.Model):
+    """One row per user per day, so a restart or a second run never sends the digest twice.
+    It keeps the counts text only, never names."""
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+")
+    run_date = models.DateField()
+    lines = models.JSONField(default=list)
+    emailed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "run_date"], name="one_digest_a_day")
+        ]
+
+    def __str__(self):
+        return f"digest {self.run_date} user {self.user_id}"
+
+
+class Preference(models.Model):
+    """What one person chooses to see. Groups they switch off stop appearing in the bell;
+    urgent items and security items always do. ``digest_email`` only controls the 06:00 e-mail."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="+"
+    )
+    muted_groups = models.JSONField(default=list)
+    digest_email = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"Preferences of user {self.user_id}"

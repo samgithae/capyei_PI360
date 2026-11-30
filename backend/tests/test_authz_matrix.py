@@ -24,6 +24,9 @@ MATRIX = {
     "auth/password/reset": {"POST": PUBLIC},
     "auth/password/reset/confirm": {"POST": PUBLIC},
     "auth/password/change": {"POST": SIGNED_IN},
+    "notifications": {"GET": SIGNED_IN},
+    "notifications/read": {"POST": SIGNED_IN},
+    "notifications/preferences": {"GET": SIGNED_IN, "PUT": SIGNED_IN},
     "identity/permissions": {"GET": "identity.manage_roles"},
     "identity/roles": {"GET": "identity.manage_roles", "POST": "identity.manage_roles"},
     "identity/roles/<int:pk>": {

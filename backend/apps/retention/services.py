@@ -14,6 +14,7 @@ from datetime import timedelta
 from django.db import transaction
 from django.utils import timezone
 
+from apps.api import notify
 from apps.audit import services as audit
 
 from .classes import REGISTRY
@@ -127,6 +128,7 @@ def approve(*, actor, data_class) -> dict:
             actor=actor, action="retention.approved", object_type="retention_policy",
             object_id=data_class, after={"period_days": p.period_days},
         )  # fmt: skip
+    notify.resolve("retention-due")
     return _row(data_class)
 
 
@@ -174,5 +176,15 @@ def run(*, actor, apply=False, now=None) -> dict:
         audit.record(
             actor=actor, action="retention.run" if apply else "retention.dry_run",
             object_type="retention_run", object_id=r.pk, after=results,
+        )  # fmt: skip
+    waiting = sum(
+        (sum(e.values()) if isinstance(e, dict) else e)
+        for e in (v.get("eligible", 0) for v in results.values() if v.get("skipped") == "not approved")
+    )
+    if waiting:
+        notify.notify(
+            "admin", title=f"{waiting} records are past their retention period (rule not approved)",
+            link="/administration/retention", permission="retention.manage",
+            group_key="retention-due",
         )  # fmt: skip
     return _run_row(r)

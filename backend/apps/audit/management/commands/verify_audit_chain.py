@@ -1,5 +1,6 @@
 from django.core.management.base import BaseCommand, CommandError
 
+from apps.api import notify
 from apps.audit import services
 
 
@@ -9,6 +10,14 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         result = services.verify_chain()
         if not result.ok:
+            notify.notify(
+                "security",
+                title="The audit log check failed: a record may have been changed",
+                link="/administration/audit-log",
+                permission="audit.view",
+                urgent=True,
+                group_key="audit-chain",
+            )
             raise CommandError(
                 f"Audit chain broken at event {result.first_bad_id}: {result.problem} "
                 f"({result.checked} events verified before it)."

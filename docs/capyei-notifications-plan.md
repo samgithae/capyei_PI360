@@ -1,6 +1,6 @@
 # Notifications and daily digest: investigation and plan (PROPOSED)
 
-Status: decisions closed; Slice 1 (bell + events 1 to 4) built 30 Nov 2026; Slices 2 to 4 not started. Drafted 30 Nov 2026 from a read of the code.
+Status: decisions closed; all four slices built 30 Nov 2026 (bell + events, daily digest and scheduler, referral/employer/import/review events, admin/security events, urgent e-mail, preferences). Not built: per-user digest time (fixed 06:00), separate duplicate and data-quality events (counted in the digest only, pending a provider for those queues). Drafted 30 Nov 2026 from a read of the code.
 
 ## 1. What exists today
 - **No in-app notifications.** The header has no bell (`header.tsx` says so).

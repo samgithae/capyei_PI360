@@ -19,14 +19,14 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.api import access
+from apps.api import access, notify
+from apps.api import email as email_service
 from apps.audit import services as audit
 from apps.configuration import services as configuration
 from apps.employers import services as employers
 from apps.identity import services as identity
 from apps.participants import services as participants
 from apps.placements import services as placements
-from apps.api import email as email_service
 from apps.referrals import services as referrals
 
 from .models import EmployerInvite, EmployerMember
@@ -435,6 +435,11 @@ def activate(*, token, password):
         object_id=invite_row.member.employer_id,
         after={"member": str(invite_row.member.pk)},
     )
+    notify.notify(
+        "employer", title=f"{invite_row.member.full_name} joined {invite_row.member.employer.name}",
+        link=f"/employers/{invite_row.member.employer_id}", permission="employers.edit",
+        group_key=f"invite-accepted:{invite_row.member.pk}",
+    )  # fmt: skip
     return user
 
 

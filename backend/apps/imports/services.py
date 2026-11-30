@@ -12,7 +12,7 @@ import json
 from django.db import transaction
 from django.utils import timezone
 
-from apps.api import runtime
+from apps.api import notify, runtime
 from apps.audit import services as audit
 from apps.employers import services as employers
 from apps.participants import services as participants
@@ -339,6 +339,10 @@ def upload(*, actor, template, file_name, data: bytes, defaults=None) -> ImportB
             object_id=batch.pk,
             after={"file_hash": file_hash, "counts": counts, "template": str(template)},
         )
+    notify.notify(
+        "import", title=f"Import {file_name} is ready for approval",
+        link=f"/imports/{batch.pk}", permission="imports.commit", group_key=f"import:{batch.pk}",
+    )  # fmt: skip
     return batch
 
 
@@ -406,6 +410,7 @@ def cancel(*, actor, batch):
         raise ImportFailure("This batch can no longer be cancelled.", "status")
     batch.status = ImportBatch.CANCELLED
     batch.save()
+    notify.resolve(f"import:{batch.pk}")
     audit.record(
         actor=actor, action="import.cancelled", object_type="import_batch", object_id=batch.pk
     )
@@ -479,6 +484,12 @@ def commit(*, actor, batch) -> ImportBatch:
             object_id=batch.pk,
             after={"committed_rows": batch.rows.filter(committed=True).count()},
         )
+        notify.notify(
+            "import", title=f"Import {batch.file_name} stopped part-way",
+            link=f"/imports/{batch.pk}", urgent=False,
+            user_ids=[batch.uploaded_by_id] if batch.uploaded_by_id else [],
+            group_key=f"import-done:{batch.pk}",
+        )  # fmt: skip
         raise
     batch.status, batch.committed_at = ImportBatch.COMMITTED, timezone.now()
     batch.save()
@@ -489,6 +500,13 @@ def commit(*, actor, batch) -> ImportBatch:
         object_id=batch.pk,
         after=batch.counts,
     )
+    notify.resolve(f"import:{batch.pk}")
+    notify.notify(
+        "import", title=f"Import {batch.file_name} was committed",
+        link=f"/imports/{batch.pk}",
+        user_ids=[batch.uploaded_by_id] if batch.uploaded_by_id else [],
+        group_key=f"import-done:{batch.pk}",
+    )  # fmt: skip
     # Quarantine (T-041): queue possible duplicates among the new records for a steward.
     if batch.template.target == "participants":
         created = RecordLineage.objects.filter(row__batch=batch, action="create").values_list(
