@@ -982,6 +982,15 @@ def open_for_opportunities(participant_ids) -> set:
     return {pid for pid, v in availability.effective(participant_ids).items() if v["open"]}
 
 
+def availability_choice_made(participant_ids) -> set:
+    """The youth, among those given, whose availability was ever set (by them, an officer or a
+    placement); the rest are on the default."""
+    from . import availability
+
+    return {pid for pid, v in availability.effective(participant_ids).items()
+            if v["source"] != "default"}  # fmt: skip
+
+
 def close_for_placement(*, actor, participant_id) -> None:
     """A youth who has just been placed starts off not open for opportunities (D-073, revised)."""
     from . import availability

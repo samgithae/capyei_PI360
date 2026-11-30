@@ -1,7 +1,7 @@
 """Open for opportunities (D-073, revised). Open by default, but a youth who is placed in a job
 starts off closed and turns it on themselves when they want new opportunities. The youth or an
-officer may change it, the latest change wins and is audited. Matching leaves closed youth out of suggestions. Existing referrals are never
-withdrawn: closing only warns."""
+officer may change it, the latest change wins and is audited. Matching leaves closed youth out of suggestions. Existing referrals
+are never withdrawn: closing only warns."""
 
 from datetime import timedelta
 

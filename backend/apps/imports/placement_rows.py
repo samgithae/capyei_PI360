@@ -165,6 +165,8 @@ def commit_row(clean: dict, *, actor, row_id: int):
         employer_id=employer_id,
         source_row_id=row_id,
     )
+    if placements.is_current(p):
+        placements.work_started.send(sender=type(p), placement=p, actor=actor)  # D-073
     undo = {}
     if employer_id:
         undo = employers.enrich_from_import(

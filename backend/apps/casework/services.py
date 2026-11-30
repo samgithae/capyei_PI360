@@ -389,6 +389,19 @@ def close_availability_on_placement(*, placement, actor, **_):
         intelligence.close_for_placement(actor=actor, participant_id=youth)
 
 
+def backfill_placed_availability(*, actor=None, apply: bool = False) -> dict:
+    """One-off: youth placed before D-073 (revised) closed availability on placement still
+    count as open. Close those with a running placement and no choice of their own (no
+    availability row); anyone who already chose, either way, is left alone. Counts only."""
+    ids = placements.youth_with_running_placement()
+    chosen = intelligence.availability_choice_made(ids)
+    todo = ids - chosen
+    if apply:
+        for pid in todo:
+            intelligence.close_for_placement(actor=actor, participant_id=pid)
+    return {"to_close": len(todo), "left_alone": len(ids) - len(todo), "applied": apply}
+
+
 def share_exit_rating(*, actor, feedback, **_):
     """Pass the 1-5 rating (never the comment) to the employer's indicators and alert check.
     Connected to ``placements.exit_feedback_recorded``, so staff and youth entries both count."""

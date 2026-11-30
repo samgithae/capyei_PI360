@@ -126,3 +126,28 @@ def test_the_dashboard_counts_open_youth(officer, youth):
     before = tile()
     client_for(officer).put(url(youth), {"open": False, "reason": "Away"}, content_type=JSON)
     assert tile() == before - 1
+
+
+def test_backfill_closes_youth_placed_before_the_rule_and_respects_choices(
+    me, officer, youth, enrollment
+):
+    from apps.casework import services as casework
+    from apps.intelligence.models import Availability
+
+    staff = client_for(officer)
+    place(staff, youth)
+    Availability.objects.all().delete()  # as if placed before the close-on-placement rule
+    assert staff.get(url(youth)).json()["open"] is True
+
+    dry = casework.backfill_placed_availability()
+    assert dry["to_close"] == 1 and not dry["applied"]
+    assert staff.get(url(youth)).json()["open"] is True
+
+    casework.backfill_placed_availability(actor=officer, apply=True)
+    body = staff.get(url(youth)).json()
+    assert body["open"] is False and body["source"] == "placement"
+
+    me.put("/api/v1/youth/availability", {"open": True}, content_type=JSON)
+    again = casework.backfill_placed_availability(actor=officer, apply=True)
+    assert again["to_close"] == 0
+    assert staff.get(url(youth)).json()["open"] is True

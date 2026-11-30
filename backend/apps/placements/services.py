@@ -377,6 +377,15 @@ def current_by_enrollment(enrollment_ids) -> dict:
     return out
 
 
+def youth_with_running_placement() -> set:
+    """Participant ids who have a placed, not yet ended episode."""
+    return set(
+        Placement.objects.filter(status=PLACED, end_date__isnull=True).values_list(
+            "enrollment__participant_id", flat=True
+        )
+    )
+
+
 @transaction.atomic
 def record_manual(
     *,
