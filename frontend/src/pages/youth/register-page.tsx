@@ -13,6 +13,9 @@ import { AuthShell } from './auth-shell';
  * before the sign-up switch is turned on. */
 export const CONSENT_TEXT =
   'I agree that CAP-YEI may use these details to set up my PI 360 account and contact me about it.';
+export const PRIVACY_TEXT =
+  'I have read and accept the Privacy Policy (how CAP-YEI keeps and uses my information).';
+export const TERMS_TEXT = 'I have read and accept the Terms of Use of PI 360.';
 
 /** Public sign-up form (NEW-049). It always ends on the same "check your e-mail" message, so
  * it never reveals whether a person is already known. When sign-up is switched off the server
@@ -28,6 +31,8 @@ export function RegisterPage() {
     enrollment_no: '',
   });
   const [consent, setConsent] = useState(false);
+  const [privacy, setPrivacy] = useState(false);
+  const [terms, setTerms] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [off, setOff] = useState(false);
@@ -39,6 +44,10 @@ export function RegisterPage() {
     e.preventDefault();
     if (!f.given_name || !f.family_name || !f.date_of_birth || !f.email)
       return setError('Fill in your name, date of birth and e-mail.');
+    if (!privacy || !terms)
+      return setError(
+        'Accept the Privacy Policy and the Terms of Use to continue.',
+      );
     if (!consent) return setError('You need to agree to continue.');
     setBusy(true);
     setError('');
@@ -119,6 +128,24 @@ export function RegisterPage() {
               onChange={(e) => setConsent(e.target.checked)}
             />
             <span>{CONSENT_TEXT}</span>
+          </label>
+          <label className="flex items-start gap-2 rounded-md bg-muted/50 p-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={privacy}
+              onChange={(e) => setPrivacy(e.target.checked)}
+            />
+            <span>{PRIVACY_TEXT}</span>
+          </label>
+          <label className="flex items-start gap-2 rounded-md bg-muted/50 p-3 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={terms}
+              onChange={(e) => setTerms(e.target.checked)}
+            />
+            <span>{TERMS_TEXT}</span>
           </label>
           {error && (
             <Alert variant="destructive" appearance="light" role="alert">

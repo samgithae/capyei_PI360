@@ -2,7 +2,12 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { RegisterPage } from './register-page';
+import {
+  CONSENT_TEXT,
+  PRIVACY_TEXT,
+  RegisterPage,
+  TERMS_TEXT,
+} from './register-page';
 import { RegisterVerifyPage } from './register-verify-page';
 
 const post = vi.fn();
@@ -42,12 +47,17 @@ const fill = () => {
   set('E-mail', 'test@example.org');
 };
 
+const tickAll = () =>
+  screen.getAllByRole('checkbox').forEach((c) => fireEvent.click(c));
+
 describe('RegisterPage', () => {
   beforeEach(() => post.mockReset());
 
   it('needs the consent tick before sending', async () => {
     wrap(<RegisterPage />);
     fill();
+    fireEvent.click(screen.getByLabelText(PRIVACY_TEXT));
+    fireEvent.click(screen.getByLabelText(TERMS_TEXT));
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     expect(
       await screen.findByText('You need to agree to continue.'),
@@ -55,11 +65,20 @@ describe('RegisterPage', () => {
     expect(post).not.toHaveBeenCalled();
   });
 
+  it('needs the Privacy Policy and Terms ticked too', async () => {
+    wrap(<RegisterPage />);
+    fill();
+    fireEvent.click(screen.getByLabelText(CONSENT_TEXT));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    expect(await screen.findByText(/Accept the Privacy Policy/)).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+  });
+
   it('shows the same check-your-e-mail message after sending', async () => {
     post.mockResolvedValue({});
     wrap(<RegisterPage />);
     fill();
-    fireEvent.click(screen.getByRole('checkbox'));
+    tickAll();
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     expect(await screen.findByText(/we have sent a link/)).toBeTruthy();
     expect(post).toHaveBeenCalledWith(
@@ -72,7 +91,7 @@ describe('RegisterPage', () => {
     post.mockResolvedValue({ fail: 404 });
     wrap(<RegisterPage />);
     fill();
-    fireEvent.click(screen.getByRole('checkbox'));
+    tickAll();
     fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
     await vi.waitFor(() =>
       expect(screen.getByText(/Sign-up is not open yet/)).toBeTruthy(),

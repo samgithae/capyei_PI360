@@ -2,7 +2,7 @@ import { FormEvent, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { Eye, EyeOff, TriangleAlert } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
-import { Navigate } from 'react-router';
+import { Link, Navigate } from 'react-router';
 import { ApiError, post } from '@/lib/api';
 import { Alert, AlertIcon, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -190,6 +190,11 @@ export function LoginPage() {
         </Card>
         <p className="text-center text-sm text-muted-foreground">
           Trouble signing in? Contact your PI 360 administrator.
+          <br />
+          Young person without an account?{' '}
+          <Link to="/register" className="font-medium text-primary">
+            Create your account
+          </Link>
         </p>
       </div>
 
