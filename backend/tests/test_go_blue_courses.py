@@ -14,7 +14,7 @@ def test_seeds_seven_courses_once():
     first = go_blue.seed()
     assert first["project"] and first["courses"] == [c for c, _ in go_blue.COURSES]
     assert go_blue.seed() == {"project": False, "courses": []}
-    assert Course.objects.filter(project__code="goblue").count() == 7
+    assert Course.objects.filter(code__in=[c for c, _ in go_blue.COURSES]).count() == 7
 
 
 @pytest.mark.django_db

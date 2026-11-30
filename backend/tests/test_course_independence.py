@@ -1,12 +1,11 @@
-"""NEW-006: the course code clash report (006a) and the first, reversible migration step. Course
-codes are not yet globally unique: that waits for the data steward to review the report (D-071)."""
+"""NEW-006: the course code clash report (006a), the reversible relax step, then global code
+uniqueness and merging two copies of the same course (D-071)."""
 
 from io import StringIO
 
 import pytest
 from django.core.management import call_command
-from django.core.management.base import CommandError
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 
 from apps.configuration import services
@@ -16,47 +15,63 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def clash(db):
+def two_projects(db):
     a = Project.objects.create(code="SYN-A", name="Synthetic A")
     b = Project.objects.create(code="SYN-B", name="Synthetic B")
-    Course.objects.create(project=a, code="HOSP", name="Hospitality")
-    Course.objects.create(project=b, code="HOSP", name="Hospitality")
-    Course.objects.create(project=a, code="ONLY", name="Unique to A")
     return a, b
 
 
-def test_the_report_lists_a_code_used_in_two_projects_and_nothing_else(clash):
-    rows = services.course_code_clashes()
-    assert [r["code"] for r in rows] == ["HOSP"]
-    assert {u["project"] for u in rows[0]["uses"]} == {"SYN-A", "SYN-B"}
-    assert rows[0]["same_name"] is True
+def test_a_code_names_one_course_across_projects(two_projects):
+    a, b = two_projects
+    Course.objects.create(project=a, code="HOSP", name="Hospitality")
+    with pytest.raises(IntegrityError), transaction.atomic():
+        Course.objects.create(project=b, code="hosp", name="Hospitality again")
+    assert services.course_code_clashes() == []
 
 
-def test_a_clash_with_different_names_is_marked(clash):
-    a, b = clash
-    Course.objects.filter(project=b, code="HOSP").update(
-        name="Hotel work", name_normalised="hotel work"
-    )
-    assert services.course_code_clashes()[0]["same_name"] is False
-
-
-def test_the_command_reports_without_changing_anything(clash):
+def test_the_report_has_nothing_to_say_once_codes_are_unique(two_projects):
     out = StringIO()
-    call_command("course_code_report", stdout=out)
-    assert "HOSP" in out.getvalue() and "SYN-A" in out.getvalue()
-    assert Course.objects.count() == 3
+    call_command("course_code_report", "--check", stdout=out)
+    assert "No course code" in out.getvalue()
 
 
-def test_check_fails_while_a_clash_exists_and_passes_when_clear(clash):
-    with pytest.raises(CommandError):
-        call_command("course_code_report", "--check", stdout=StringIO())
-    Course.objects.filter(project__code="SYN-B").delete()
-    call_command("course_code_report", "--check", stdout=StringIO())
+def _two_offerings(a, b):
+    from apps.configuration.models import Cohort, CohortCourse, County, TrainingInstitution
+
+    inst = TrainingInstitution.objects.create(
+        code="I1", name="Centre", kind="vtc", county=County.objects.get(code="01")
+    )
+    keep = Course.objects.create(project=a, code="HOSP", name="Hospitality")
+    drop = Course.objects.create(project=b, code="HOSP-B", name="Hospitality")
+    cohort = Cohort.objects.create(
+        project=b, institution=inst, code="C1", name="Cohort", intake_year=2025, batch_no=1
+    )
+    link = CohortCourse.objects.create(cohort=cohort, course=drop)
+    return keep, drop, link
 
 
-def test_new_courses_remember_their_project(clash):
-    a, _ = clash
-    assert Course.objects.get(project=a, code="ONLY").legacy_project_id == a.pk
+def test_merging_moves_the_offerings_and_removes_the_duplicate(two_projects):
+    keep, drop, link = _two_offerings(*two_projects)
+    out = services.merge_courses(actor=None, keep_id=keep.pk, drop_id=drop.pk, reason="Same")
+    assert out["offerings_moved"] == 1
+    link.refresh_from_db()
+    assert link.course_id == keep.pk
+    assert not Course.objects.filter(pk=drop.pk).exists()
+
+
+def test_merging_needs_a_reason_and_the_same_name(two_projects):
+    keep, drop, _ = _two_offerings(*two_projects)
+    with pytest.raises(services.ConfigError):
+        services.merge_courses(actor=None, keep_id=keep.pk, drop_id=drop.pk, reason="")
+    Course.objects.filter(pk=drop.pk).update(name="Other", name_normalised="other")
+    with pytest.raises(services.ConfigError):
+        services.merge_courses(actor=None, keep_id=keep.pk, drop_id=drop.pk, reason="x")
+
+
+def test_courses_are_found_by_code_whatever_the_project(two_projects):
+    a, b = two_projects
+    course = Course.objects.create(project=a, code="HOSP", name="Hospitality")
+    assert services._find_course(b, "hosp") == course
 
 
 def _settle():
@@ -99,5 +114,8 @@ def test_migration_keeps_every_course_and_its_project_and_reverses():
     back = executor.loader.project_state(before).apps.get_model("configuration", "Course")
     assert back.objects.count() == n and back.objects.get(pk=c.pk).project_id == pid
 
+    # Codes must be unique before the last step will run (migration 0016 refuses clashes).
+    back.objects.filter(code="X").first().delete()
+    _settle()
     executor = MigrationExecutor(connection)
     executor.migrate(executor.loader.graph.leaf_nodes())

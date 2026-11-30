@@ -204,6 +204,17 @@ def test_viewer_filters_and_is_read_only(client):
 
 
 @pytest.mark.django_db
+def test_viewer_searches_action_who_and_what(client, make_user):
+    make(2)
+    audit.record(actor=None, action="rule.activated", object_type="rule", object_id=7)
+    client.force_login(make_user("boss", "Administrator"))
+    found = client.get("/api/v1/audit/events?q=ACTIVATED").json()["results"]
+    assert [e["action"] for e in found] == ["rule.activated"]
+    assert len(client.get("/api/v1/audit/events?q=referral").json()["results"]) == 2
+    assert client.get("/api/v1/audit/events?q=nothing-like-this").json()["results"] == []
+
+
+@pytest.mark.django_db
 def test_verify_command(capsys):
     from django.core.management import call_command
 

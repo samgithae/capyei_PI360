@@ -6,6 +6,7 @@ import re
 import uuid
 from pathlib import Path
 
+from django.apps import apps as django_apps
 from django.conf import settings as dj_settings
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.db import IntegrityError, transaction
@@ -445,12 +446,12 @@ def _find_course(prog, text):
     """A course by code, exact name, or a "<code>-<name>" label whose code and name both match."""
     from .models import Course
 
-    hit = Course.objects.filter(project=prog, code__iexact=text, active=True).first() or _by_name(
-        Course, prog, text
+    hit = (
+        Course.objects.filter(code__iexact=text, active=True).first()
+        or Course.objects.filter(name_normalised=norm(text), active=True).first()
     )
     if hit is None and (m := COURSE_LABEL.match(text.strip())):
         hit = Course.objects.filter(
-            project=prog,
             code__iexact=m.group(1),
             name_normalised=norm(m.group(2)),
             active=True,
@@ -576,7 +577,6 @@ def propose_reference(project_code, cohort_text, course_text, county_id):
                 "data": {
                     "code": m.group(1),
                     "name": m.group(2).strip(),
-                    "project": prog.code,
                 },
             }
         )
@@ -625,12 +625,12 @@ def create_proposed(*, actor, items):
                 },
             )
         elif kind == "courses":
-            if Course.objects.filter(project=prog, code__iexact=d["code"]).exists():
+            if Course.objects.filter(code__iexact=d["code"]).exists():
                 continue
             create_reference(
                 actor=actor,
                 key="courses",
-                data={"code": d["code"], "name": d["name"], "project": str(prog.pk)},
+                data={"code": d["code"], "name": d["name"]},
             )
         elif kind == "cohorts":
             if Cohort.objects.filter(project=prog, name_normalised=norm(d["name"])).exists():
@@ -1134,3 +1134,52 @@ def course_code_clashes() -> list[dict]:
         for rows in seen.values()
         if len(rows) > 1
     ]
+
+
+@transaction.atomic
+def merge_courses(*, actor, keep_id, drop_id, reason):
+    """Fold one course into another that is the same course (NEW-006 step 2, D-071).
+
+    Every cohort offering and every enrolment that pointed at ``drop`` points at ``keep``; ``drop``
+    is then removed. Counts of offerings and enrolments are the same before and after. Refused
+    for a different name, a missing reason, or when it would put one youth twice in a cohort.
+    """
+    # Looked up by name: configuration must not import the participants module (architecture rule).
+    ParticipantEnrollment = django_apps.get_model("participants", "ParticipantEnrollment")
+    if not (reason or "").strip():
+        raise ConfigError("reason", "Give a reason.")
+    keep = Course.objects.get(pk=keep_id)
+    drop = Course.objects.get(pk=drop_id)
+    if keep.pk == drop.pk:
+        raise ConfigError("course", "Choose two different courses.")
+    if keep.name_normalised != drop.name_normalised:
+        raise ConfigError("course", "Only courses with the same name can be merged.")
+    offerings = enrolments = 0
+    for link in list(CohortCourse.objects.select_for_update().filter(course=drop)):
+        twin = CohortCourse.objects.filter(cohort_id=link.cohort_id, course=keep).first()
+        if twin is None:
+            link.course = keep
+            link.save(update_fields=["course"])
+        else:
+            people = ParticipantEnrollment.objects.filter(cohort_course=link)
+            clash = people.filter(
+                participant_id__in=ParticipantEnrollment.objects.filter(cohort_course=twin).values(
+                    "participant_id"
+                )
+            )
+            if clash.exists():
+                raise ConfigError("course", "A youth is enrolled in both; resolve that first.")
+            enrolments += people.update(cohort_course=twin)
+            link.delete()
+        offerings += 1
+    ReferenceAlias.objects.filter(kind="courses", object_id=drop.pk).update(object_id=keep.pk)
+    ReferenceLabel.objects.filter(kind="courses", object_id=drop.pk).update(object_id=keep.pk)
+    audit.record(
+        actor=actor,
+        action="reference.course_merged",
+        object_type="reference.courses",
+        object_id=keep.pk,
+        after={"merged_code": drop.code, "offerings_moved": offerings, "reason": reason},
+    )
+    drop.delete()
+    return {"offerings_moved": offerings, "enrolments_moved": enrolments}

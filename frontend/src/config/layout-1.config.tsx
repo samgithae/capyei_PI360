@@ -277,6 +277,11 @@ export const MENU_SIDEBAR: MenuConfig = [
         permission: 'retention.view',
       },
       {
+        title: 'Audit log',
+        path: '/administration/audit-log',
+        permission: 'audit.view',
+      },
+      {
         title: 'Skills',
         path: '/administration/skills',
         permission: 'config.view',

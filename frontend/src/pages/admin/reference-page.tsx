@@ -130,16 +130,9 @@ export const REFERENCE_KINDS: Record<string, KindDef> = {
   courses: {
     title: 'Courses',
     singular: 'course',
-    description: 'Courses a project teaches.',
+    description:
+      'One shared list of courses. Any cohort in any project can offer a course.',
     fields: [
-      {
-        key: 'project',
-        label: 'Project',
-        type: 'fk',
-        fk: 'projects',
-        required: true,
-        column: true,
-      },
       {
         key: 'default_sector',
         label: 'Default sector',
@@ -337,7 +330,7 @@ const IMPORT_COLUMNS: Record<string, string> = {
   skills: 'code*, name*, category',
   institutions: 'code*, name*, kind, county* (code or name)',
   projects: 'code*, name*, funder, start, end, status',
-  courses: 'code*, name*, project*, level, sector',
+  courses: 'code*, name*, level, sector',
   cohorts:
     'code*, name*, project*, institution*, intake_year*, batch_no*, phase, year_of_study, start, end, status',
   'cohort-courses': 'cohort*, course*',

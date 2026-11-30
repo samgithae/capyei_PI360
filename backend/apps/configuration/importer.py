@@ -61,7 +61,7 @@ COLUMNS = {
     "courses": [
         ("code", True, ()),
         ("name", True, ()),
-        ("project", True, PROJECT_ALIASES),
+        ("project", False, PROJECT_ALIASES),
         ("level", False, ()),
         ("default_sector", False, ("sector", "sector code")),
     ],
@@ -257,10 +257,9 @@ def _load_row(key, actor, row):
         d["county"] = str(_find(County, "county", d["county"]).pk)
         create_reference(actor=actor, key=key, data=d)
     elif key == "courses":
-        prog = _find(Project, "project", d["project"])
-        if Course.objects.filter(project=prog, code__iexact=d["code"]).exists():
+        d.pop("project", None)  # courses are shared; an old project column is ignored
+        if Course.objects.filter(code__iexact=d["code"]).exists():
             return "skipped"
-        d["project"] = str(prog.pk)
         if "default_sector" in d:
             d["default_sector"] = str(_find(Sector, "sector", d["default_sector"]).pk)
         create_reference(actor=actor, key=key, data=d)
@@ -276,7 +275,7 @@ def _load_row(key, actor, row):
         if "project" in d:
             scope = {"project": _find(Project, "project", d["project"])}
         cohort = _find(Cohort, "cohort", d["cohort"], **scope)
-        course = _find(Course, "course", d["course"], project=cohort.project)
+        course = _find(Course, "course", d["course"])
         if CohortCourse.objects.filter(cohort=cohort, course=course).exists():
             return "skipped"
         create_reference(

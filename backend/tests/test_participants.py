@@ -43,9 +43,7 @@ def world(db):
         cohorts.append(
             CohortCourse.objects.create(
                 cohort=co,
-                course=Course.objects.get_or_create(
-                    project=p, code="C1", defaults={"name": "Course"}
-                )[0],
+                course=Course.objects.get_or_create(code="C1", defaults={"name": "Course"})[0],
             )
         )
     return {"progs": (prog, prog2), "inst": inst, "ccs": cohorts, "course": course}

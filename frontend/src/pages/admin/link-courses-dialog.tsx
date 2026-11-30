@@ -20,8 +20,8 @@ interface Ref {
 
 /**
  * Add cohort courses in bulk: pick one cohort, then tap every course it runs.
- * Courses from the cohort's own project come first; others stay available
- * and are labelled with their project.
+ * Courses are one shared catalogue, so every active course is offered whatever
+ * the cohort's project.
  */
 export function LinkCoursesDialog({
   open,
@@ -58,7 +58,6 @@ export function LinkCoursesDialog({
 
   const projectName = (id: unknown) =>
     projects.find((p) => p.id === id)?.name ?? '';
-  const chosen = cohorts.find((c) => c.id === cohort);
   const offered = new Set(
     links.filter((l) => l.cohort === cohort && l.active).map((l) => l.course),
   );
@@ -66,8 +65,6 @@ export function LinkCoursesDialog({
   const usable = courses
     .filter((c) => c.active)
     .filter((c) => !q || (c.name ?? '').toLowerCase().includes(q));
-  const own = usable.filter((c) => c.project === chosen?.project);
-  const other = usable.filter((c) => c.project !== chosen?.project);
 
   const toggle = (id: string) =>
     setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
@@ -179,35 +176,16 @@ export function LinkCoursesDialog({
               ))}
             </p>
           )}
-          <div className="max-h-64 space-y-3 overflow-y-auto">
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                {projectName(chosen?.project) || 'This project'}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {own.length ? (
-                  own.map(pill)
-                ) : (
-                  <span className="text-xs text-muted-foreground">
-                    No courses in this project yet.
-                  </span>
-                )}
-              </div>
+          <div className="max-h-64 overflow-y-auto">
+            <div className="flex flex-wrap gap-2">
+              {usable.length ? (
+                usable.map(pill)
+              ) : (
+                <span className="text-xs text-muted-foreground">
+                  No courses match.
+                </span>
+              )}
             </div>
-            {other.length > 0 && (
-              <div>
-                <p className="mb-1.5 text-xs font-medium text-muted-foreground">
-                  Other projects
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {other.map((c) => (
-                    <span key={c.id} title={projectName(c.project)}>
-                      {pill(c)}
-                    </span>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
         </div>
       )}

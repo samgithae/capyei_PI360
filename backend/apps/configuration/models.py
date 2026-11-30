@@ -9,6 +9,7 @@ import uuid
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models.functions import Lower
 
 
 def norm(text: str) -> str:
@@ -105,8 +106,8 @@ class Project(Reference):
 class Course(Reference):
     # NEW-006 step 1 (relax). ``project`` can now be empty so a course can stand alone (D-071).
     # ``legacy_project`` keeps the project every course was created under, whatever happens to
-    # ``project`` later. Codes are still unique per project: global uniqueness waits for the data
-    # steward to review the clash report (``course_code_report``).
+    # ``project`` later. Codes are now unique across the whole catalogue (migration 0016); nothing
+    # reads ``project`` any more, it is kept only as history.
     project = models.ForeignKey(
         Project, null=True, blank=True, on_delete=models.PROTECT, related_name="courses"
     )
@@ -119,7 +120,10 @@ class Course(Reference):
     level = models.CharField(max_length=20, blank=True)
 
     class Meta(Reference.Meta):
-        constraints = [models.UniqueConstraint(fields=["project", "code"], name="uniq_course_code")]
+        # NEW-006 step 2: one shared catalogue, so a code names one course whatever the project.
+        constraints = [
+            models.UniqueConstraint(Lower("code"), name="uniq_course_code_global"),
+        ]
 
     def save(self, *args, **kwargs):
         if self.legacy_project_id is None and self.project_id is not None:

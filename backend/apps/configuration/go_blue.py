@@ -34,9 +34,9 @@ def seed(*, actor=None) -> dict:
         project = Project.objects.create(code=PROJECT_CODE, name=PROJECT_NAME)
         made["project"] = True
     for code, name in COURSES:
-        if Course.objects.filter(project=project, code__iexact=code).exists():
+        if Course.objects.filter(code__iexact=code).exists():
             continue
-        course = Course.objects.create(project=project, code=code, name=name)
+        course = Course.objects.create(code=code, name=name)
         ReferenceLabel.objects.create(kind="courses", object_id=course.pk, name=name)
         audit.record(
             actor=actor,

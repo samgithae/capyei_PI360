@@ -13,8 +13,8 @@ Safe to run again: it only adds what is missing.
 
 What it creates (all codes start with SYN-):
 - Two projects (stored as Project, D-070): SYN-A "Synthetic Project Alpha", SYN-B "...Beta".
-- One training centre and one cohort per project. Both projects have a course with the same code
-  and name (SYN-HOSP), which shows today's course-per-project duplication (D-071).
+- One training centre and one cohort per project. Both projects' cohorts offer one shared course
+  (SYN-HOSP): courses are one shared list (D-071).
 - 6 youth per project, plus one youth enrolled in BOTH projects (the Project Officer edge case,
   D-085).
 - Two placement officers, each scoped to one project. They have no usable password: the scope is
@@ -115,14 +115,13 @@ def seed():
         defaults={"name": "Synthetic Training Centre One", "county": County.objects.get(code="01")},
     )
 
-    # Two projects, one cohort each, and the same course defined twice (D-071 today).
+    # Two projects, one cohort each, and one shared course.
     ccs = {}
     for letter, word in (("A", "Alpha"), ("B", "Beta")):
         prog, _ = Project.objects.get_or_create(
             code=f"SYN-{letter}", defaults={"name": f"Synthetic Project {word}"}
         )
         course, _ = Course.objects.get_or_create(
-            project=prog,
             code="SYN-HOSP",
             defaults={"name": "Synthetic Hospitality", "default_sector": sector},
         )

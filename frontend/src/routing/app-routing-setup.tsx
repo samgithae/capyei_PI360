@@ -2,6 +2,7 @@ import { useAuth } from '@/auth/auth-context';
 import { RequireAuth, RequirePermission } from '@/auth/guards';
 import { AccountPage } from '@/pages/account/account-page';
 import { AccessGrantsPage } from '@/pages/admin/access-grants-page';
+import { AuditLogPage } from '@/pages/admin/audit-log-page';
 import { DisabilityImportPage } from '@/pages/admin/disability-import-page';
 import {
   PortalSettingsPage,
@@ -247,6 +248,12 @@ export function AppRoutingSetup() {
             <Route
               path="/administration/disability-import"
               element={<DisabilityImportPage />}
+            />
+          </Route>
+          <Route element={<RequirePermission permission="audit.view" />}>
+            <Route
+              path="/administration/audit-log"
+              element={<AuditLogPage />}
             />
           </Route>
           <Route element={<RequirePermission permission="retention.view" />}>

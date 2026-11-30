@@ -31,7 +31,7 @@ KINDS = {
         m.Course,
         "Course",
         fields=("level",),
-        fks={"project": "projects", "default_sector": "sectors"},
+        fks={"default_sector": "sectors"},
     ),
     "cohorts": Kind(
         m.Cohort,

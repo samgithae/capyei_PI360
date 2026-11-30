@@ -302,10 +302,10 @@ def test_import_dry_run_saves_nothing_and_bad_rows_are_reported(admin):
 @pytest.mark.django_db
 def test_import_rejects_unknown_parent_missing_column_and_bad_type(admin):
     c = api(admin)
-    r = upload(c, "courses", "code,name\nC1,Cooking\n")
-    assert r.status_code == 400 and "project" in str(r.json())
+    r = upload(c, "courses", "name\nCooking\n")
+    assert r.status_code == 400 and "code" in str(r.json())
     body = upload(c, "courses", "code,name,project\nC1,Cooking,NOPE\n").json()
-    assert body["failed"] == 1 and "No project" in body["errors"][0]["message"]
+    assert body["created"] == 1  # courses are shared, so a project column is ignored
     assert upload(c, "sectors", "x", name="f.txt").status_code == 400
 
 
