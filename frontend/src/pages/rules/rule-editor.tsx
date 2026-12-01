@@ -22,6 +22,7 @@ import {
   type Definition,
   type Factor,
   type Parameter,
+  plainNote,
 } from './rules-shared';
 
 const STEPS = ['Checks', 'Numbers', 'Missing information', 'Review'];
@@ -90,7 +91,9 @@ export function RuleEditor({
         <Label htmlFor={`p-${name}`} className="font-medium">
           {p.label || name}
         </Label>
-        {p.note && <p className="text-xs text-muted-foreground">{p.note}</p>}
+        {plainNote(p.note) && (
+          <p className="text-xs text-muted-foreground">{plainNote(p.note)}</p>
+        )}
         <div className="flex flex-wrap items-center gap-3">
           <Input
             id={`p-${name}`}
@@ -175,12 +178,12 @@ export function RuleEditor({
                       Mandatory or preferred: decided by each opportunity.
                     </p>
                   )}
-                  {f.note && (
+                  {plainNote(f.note) && (
                     <details className="ps-12 text-xs text-muted-foreground">
                       <summary className="cursor-pointer">
                         More about this check
                       </summary>
-                      <p className="pt-1">{f.note}</p>
+                      <p className="pt-1">{plainNote(f.note)}</p>
                     </details>
                   )}
                 </div>

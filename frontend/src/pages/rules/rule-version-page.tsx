@@ -37,7 +37,9 @@ import {
 import { RuleEditor } from './rule-editor';
 import {
   expected,
+  fieldLabel,
   parseValue,
+  plainNote,
   show,
   useRefreshRules,
   weightText,
@@ -358,19 +360,19 @@ export function RuleVersionPage() {
                 </div>
               ))}
           </dl>
-          {v.change_notes && (
+          {plainNote(v.change_notes) && (
             <p className="border-t pt-3 text-sm text-muted-foreground">
               <span className="text-foreground">What changed: </span>
-              {v.change_notes}
+              {plainNote(v.change_notes)}
             </p>
           )}
-          {d.notes && (
+          {plainNote(d.notes) && (
             <details className="border-t pt-3 text-sm">
               <summary className="cursor-pointer text-foreground">
                 Version notes
               </summary>
               <p className="mt-2 whitespace-pre-line text-muted-foreground">
-                {d.notes}
+                {plainNote(d.notes)}
               </p>
             </details>
           )}
@@ -427,22 +429,24 @@ export function RuleVersionPage() {
                       <TableRow key={f.code}>
                         <TableCell className="whitespace-normal">
                           <p className="font-medium text-foreground">
-                            {f.label}{' '}
-                            <span className="font-mono text-xs font-normal text-muted-foreground">
-                              {f.code}
-                              {f.enabled === false && ' · switched off'}
-                            </span>
+                            {f.label}
+                            {f.enabled === false && (
+                              <span className="text-xs font-normal text-muted-foreground">
+                                {' '}
+                                · switched off
+                              </span>
+                            )}
                           </p>
-                          {f.note && (
+                          {plainNote(f.note) && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                              {f.note}
+                              {plainNote(f.note)}
                             </p>
                           )}
                         </TableCell>
                         <TableCell className="whitespace-normal">
                           <p>
                             <span className="text-muted-foreground">
-                              {f.field}
+                              {fieldLabel(f.field)}
                             </span>{' '}
                             {opLabel(f.operator)}: {expected(f, d)}
                           </p>
@@ -505,7 +509,6 @@ export function RuleVersionPage() {
                     <TableRow className="bg-muted/40">
                       <TableHead>Parameter</TableHead>
                       <TableHead>Value</TableHead>
-                      <TableHead>Decision</TableHead>
                       <TableHead>Status</TableHead>
                       {canEdit && (
                         <TableHead className="w-28">
@@ -523,12 +526,9 @@ export function RuleVersionPage() {
                             <p className="font-medium text-foreground">
                               {p.label || name}
                             </p>
-                            <p className="text-xs text-muted-foreground">
-                              {name}
-                            </p>
-                            {p.note && (
+                            {plainNote(p.note) && (
                               <p className="text-xs text-muted-foreground">
-                                {p.note}
+                                {plainNote(p.note)}
                               </p>
                             )}
                           </TableCell>
@@ -541,7 +541,6 @@ export function RuleVersionPage() {
                               `${show(p.value)}${p.unit ? ` ${p.unit}` : ''}`
                             )}
                           </TableCell>
-                          <TableCell>{p.decision || '-'}</TableCell>
                           <TableCell>
                             {decided ? (
                               <span className="text-muted-foreground">Set</span>
@@ -576,7 +575,7 @@ export function RuleVersionPage() {
           <Section title="Details">
             <DetailList
               items={[
-                { label: 'What changed', value: v.change_notes },
+                { label: 'What changed', value: plainNote(v.change_notes) },
                 { label: 'Created by', value: v.created_by || 'System' },
                 { label: 'Created', value: when(v.created_at) },
                 { label: 'Sent for review by', value: v.submitted_by },

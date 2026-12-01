@@ -108,7 +108,7 @@ def test_excel_has_definitions_and_the_rules_applied(world, analyst):
     wb = load_workbook(io.BytesIO(bytes(log.content)))
     assert wb.sheetnames == ["Data", "Definitions"]
     text = " ".join(str(c.value) for row in wb["Definitions"].iter_rows() for c in row)
-    assert "Smallest group shown" in text and "De-identified" in text and "D-045" in text
+    assert "Smallest group shown" in text and "De-identified" in text and "until CAP-YEI approves" in text
     assert "Kamau" not in text
 
 

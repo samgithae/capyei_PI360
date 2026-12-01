@@ -215,7 +215,7 @@ def _xlsx(dataset, rows, *, threshold, expires, created, withheld, hidden) -> by
     d.append(["Youth left out as too few to show", withheld])
     d.append(["Counts hidden", hidden])
     d.append(["Handling", "De-identified. Do not try to identify anyone, join this to other data or share it beyond the purpose it was made for."])  # fmt: skip
-    d.append(["Status", "The threshold and the definitions are working values until CAP-YEI approves them (D-045, RPT-04)."])  # fmt: skip
+    d.append(["Status", "The threshold and the definitions are working values until CAP-YEI approves them."])  # fmt: skip
     out = io.BytesIO()
     wb.save(out)
     return out.getvalue()

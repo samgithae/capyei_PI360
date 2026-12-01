@@ -16,7 +16,7 @@ import { DetailList, Section } from '@/components/shared/info-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
-import { when, type RuleSetDetail } from './rules-shared';
+import { plainNote, when, type RuleSetDetail } from './rules-shared';
 
 /** One rule set and all its versions, newest first. */
 export function RuleSetPage() {
@@ -125,7 +125,7 @@ export function RuleSetPage() {
                   <StatusBadge status={v.status} label={v.status_label} />
                 </TableCell>
                 <TableCell className="max-w-xs whitespace-normal">
-                  {v.change_notes || (
+                  {plainNote(v.change_notes) || (
                     <span className="text-muted-foreground">-</span>
                   )}
                 </TableCell>

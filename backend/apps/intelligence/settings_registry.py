@@ -72,8 +72,8 @@ REGISTRY = [
     Setting(
         "employer.warn_min_ratings", "C", "Ratings needed for a quality warning", "ratings", 3, 1,
         "Beside suggestions, a warning shows when an employer has at least this many ratings in "
-        "the period and their average is below the next setting. Working value from the "
-        "alert rule (B22); a single rating of 1 also triggers it.",
+        "the period and their average is below the next setting. A single rating of 1 also "
+        "triggers it.",
     ),
     Setting(
         "employer.warn_below_average", "C", "Average rating that triggers the warning",
@@ -86,15 +86,14 @@ REGISTRY = [
         "1 = yes, 0 = no", 0, 0,
         "While this is 0 no employer review is opened automatically. When set to 1 the nightly "
         "check opens one for an employer whose recent ratings cross the two warning settings "
-        "above. Off until CAP-YEI confirms the alert rule (D-077). A review only asks "
+        "above. Off until CAP-YEI confirms the alert rule. A review only asks "
         "an administrator to Monitor or Ignore; it never suspends an employer.",
     ),
     Setting(
         "exit.confidential_default", "C", "Exit feedback comments confidential by default",
         "1 = yes, 0 = no", 1, 0,
         "Whether a new exit-feedback comment is marked confidential when it is recorded. "
-        "Changing it affects feedback recorded afterwards only. Proposed (NEW-076); not an "
-        "approved CAP-YEI requirement.",
+        "Changing it affects feedback recorded afterwards only."
     ),
     Setting(
         "employer.window_days", "C", "Period the evidence covers", "days", 180, 30,
@@ -103,11 +102,11 @@ REGISTRY = [
     Setting(
         "rules.review_days", "R", "Days between reviews of a rule", "days", 90, 7,
         "A rule in force longer than this is marked 'Review due' on the Rules page. Working value "
-        "until the sponsor sets the cadence (D-009).",
+        "until the sponsor sets how often rules are reviewed.",
     ),
     Setting(
         "exports.small_cell", "E", "Smallest group an export may show", "youth", 5, 2,
-        "Counts below this are hidden and youth in smaller groups are left out. Awaiting D-045.",
+        "Counts below this are hidden and youth in smaller groups are left out.",
     ),
     Setting(
         "exports.expiry_days", "E", "Days an export file is kept", "days", 7, 1,

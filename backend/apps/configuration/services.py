@@ -374,7 +374,7 @@ SETTINGS = {
         "max": 200,
     },
     "retention.import_rows_days": {
-        "label": "Days raw import rows are kept (D-015 pending)",
+        "label": "Days raw import rows are kept",
         "default": 365,
         "min": 30,
         "max": 3650,

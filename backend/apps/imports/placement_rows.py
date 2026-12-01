@@ -48,10 +48,10 @@ IMPORT_RULES = [
     "The organisation is kept as written. It is linked to an employer only when a steward "
     "decides its name group.",
     "An unreadable date warns and the placement is kept without a date.",
-    "A youth has one running placement at a time (D-081). A row that would start a second one "
+    "A youth has one running placement at a time. A row that would start a second one "
     "is held for review, not loaded: end the running placement in PI360 (or record Changed "
     "employer), then re-check the batch. Within one file, only the first such row for a youth "
-    "is loaded. (Working rule until CAP-YEI answers C-3.)",
+    "is loaded.",
 ]
 HOLD_SECOND_RUNNING = "second_running"
 _DATE_FORMATS = ("%Y-%m-%d", "%d/%m/%Y", "%d-%m-%Y", "%d.%m.%Y", "%d %b %Y", "%d %B %Y")

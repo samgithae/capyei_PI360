@@ -129,10 +129,10 @@ DEFAULT_ROLES = [
     },
     {
         "name": "Project officer",
-        "description": "A placement officer limited to the projects assigned to them (D-085). "
+        "description": "A placement officer limited to the projects assigned to them. "
         "Sees youth enrolled in those projects, including youth shared with another project. "
         "No project assigned means no access. Identifiable export is a grant to a named person, "
-        "not part of this role (C-2).",
+        "not part of this role.",
         "scope_mode": "assigned",
         "active": True,
         "permissions": list(PLACEMENT_OFFICER),
@@ -160,7 +160,8 @@ DEFAULT_ROLES = [
     },
     {
         "name": "Assessor",
-        "description": "Records YDM assessments for assigned cohorts. Off until D-024 confirms it.",
+        "description": "Records YDM assessments for assigned cohorts. Switched off until CAP-YEI "
+        "confirms it.",
         "scope_mode": "assigned",
         "active": False,
         "permissions": ["participants.view", "ydm.assess"],

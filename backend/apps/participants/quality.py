@@ -80,8 +80,8 @@ RULES = [
     Rule(
         "no_project",
         "Not in any project",
-        "Enrol the youth in a project. Until then only organisation-wide roles can see them "
-        "(D-085): a Project officer never sees a youth with no project.",
+        "Enrol the youth in a project. Until then only organisation-wide roles can see them: "
+        "a Project officer never sees a youth with no project.",
     ),
     Rule("single_name", "Only one name", "Add the last name if the youth has one."),
 ]

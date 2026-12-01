@@ -52,26 +52,23 @@ SUPPORT_PRIORITY = {
         _factor(
             "A-GAPS", "Outstanding readiness gaps", "readiness", "count_gte",
             "participant.open_readiness_gaps", _param("theta_gaps"),
-            "Open readiness items, such as a missing required document or skill. "
-            "Which items count is part of D-026.",
+            "Open readiness items, such as a missing required document or skill.",
         ),
         _factor(
             "A-REFERRALS", "Repeated unsuccessful referrals", "referral", "count_gte",
             "participant.unsuccessful_referrals_in_window", _param("theta_unsuccessful"),
-            "Referrals closed as rejected or no response in the last theta_window days. "
-            "Which close reasons count is part of D-026; the stage list is D-037.",
+            "Referrals closed as rejected or with no response within the counting period.",
         ),
         _factor(
             "A-DOCS", "Unresolved documentation barrier", "documentation", "days_since_gte",
             "participant.oldest_open_document_barrier_on", _param("theta_doc"),
-            "The oldest documentation barrier that is still open. Barrier types are part "
-            "of D-026.",
+            "The oldest documentation barrier that is still open.",
         ),
         _factor(
             "A-TIME", "Time without transition", "time", "days_since_gte",
             "participant.last_transition_on", _param("theta_time"),
             "Days since training ended, or since the last employment episode ended, with no "
-            "episode open. The start event is part of D-026.",
+            "episode open.",
         ),
     ],
     "parameters": {
@@ -91,30 +88,27 @@ SUPPORT_PRIORITY = {
     "notes": (
         "A check that passes means the indicator applies and the participant is put in the "
         "staff review queue. A flag never limits which opportunities a participant can be "
-        "matched or referred to. No priority bands and no risk score unless D-026 asks for "
-        "them. A YDM factor is not included; it can be added only after D-001 and D-026."
+        "matched or referred to. There are no priority bands and no risk score."
     ),
 }  # fmt: skip
 
 
 # ---- Module B: opportunity compatibility (doc 07 §4.3) ----------------------------------------
 
-_FROM_OPPORTUNITY = "Mandatory or preferred as each opportunity says (D-008)."
-_CLASSIFY = "Whether this is mandatory or preferred is D-008."
+_FROM_OPPORTUNITY = "Each opportunity says whether this is mandatory or preferred."
 
 COMPATIBILITY = {
     "factors": [
         _factor(
             "B-QUAL", "Qualification", "qualification", "gte",
             "participant.education_level", _field("opportunity.required_education_level"),
-            _FROM_OPPORTUNITY + " Verified and self-reported values are shown apart.",
+            _FROM_OPPORTUNITY + " Verified and self-reported values are shown separately.",
             mandatory_from_requirement=True, weight=_param("w_qualification"),
         ),
         _factor(
             "B-SKILL", "Skill or competency", "skill", "has_skill_level",
             "participant.skills", _field("opportunity.required_skill"),
-            _FROM_OPPORTUNITY + " A skill below the level asked for counts in part. "
-            "The skills list is D-038.",
+            _FROM_OPPORTUNITY + " A skill below the level asked for earns partial credit.",
             mandatory_from_requirement=True, weight=_param("w_skill"),
         ),
         _factor(
@@ -126,8 +120,9 @@ COMPATIBILITY = {
         _factor(
             "B-LOC", "Location", "location", "within_km",
             "participant.location", _field("opportunity.location_within"),
-            _FROM_OPPORTUNITY + " Uses theta_distance_km. Needs location codes with "
-            "coordinates (D-038). Willingness to relocate is not yet captured.",
+            _FROM_OPPORTUNITY + " Uses the distance set under \"Distance that counts as near "
+            "the workplace\". Needs locations with map coordinates. Willingness to relocate "
+            "is not yet captured.",
             mandatory_from_requirement=True, weight=_param("w_location"),
         ),
         _factor(
@@ -139,13 +134,13 @@ COMPATIBILITY = {
         _factor(
             "B-INT", "Interests", "interests", "in",
             "opportunity.sector", _field("participant.interest_sectors"),
-            "The opportunity's sector is one the participant chose. " + _CLASSIFY,
+            "The opportunity's sector is one the participant chose.",
             weight=_param("w_interests"),
         ),
         _factor(
             "B-COND", "Work conditions", "work_conditions", "in",
             "opportunity.work_pattern", _field("participant.acceptable_work_patterns"),
-            "Only if work conditions are captured on the profile. " + _CLASSIFY,
+            "Only if work conditions are captured on the profile.",
             weight=_param("w_conditions"),
         ),
         # Shown with the factors but never checked: they only carry a number (informational).
@@ -159,8 +154,8 @@ COMPATIBILITY = {
         _factor(
             "B-COMP", "Trainer competency assessment", "competency", "gte",
             "participant.competency_average", {"param": "w_competency"},
-            "Information only: not a check and never a filter. A submitted assessment adds up "
-            "to w_competency points to the ranking, scaled by the average out of 5 (D-076).",
+            "Information only: not a check and never a filter. A submitted assessment adds extra "
+            "ranking points, scaled by the average score out of 5.",
             informational=True,
         ),
     ],
@@ -190,17 +185,17 @@ COMPATIBILITY = {
     "notes": (
         "Mandatory checks give the group: eligible, eligible with unknowns, or not eligible. "
         "A missing value is unknown, never a fail. Preferred factors give a score and a "
-        "coverage figure; CAP-YEI may prefer a simple count of factors met (D-009). The "
-        "officer accepts or overrides every suggestion with a reason. A YDM factor is not "
-        "included; it can be added only after D-001 and D-008. The trainer competency assessment "
-        "is not a factor: its weight w_competency only adds ranking points (D-076)."
+        "coverage figure. The officer accepts or overrides every suggestion with a reason. "
+        "The trainer competency assessment is not a factor: it only adds ranking points."
     ),
 }  # fmt: skip
 
 
 # ---- Module C: employer reliability (doc 07 §5.1) ---------------------------------------------
 
-_ENOUGH = "Shown only when this count reaches theta_min; otherwise 'insufficient evidence'."
+_ENOUGH = (
+    "Shown only when there are enough records; otherwise shown as 'insufficient evidence'."
+)
 
 EMPLOYER_RELIABILITY = {
     "factors": [
@@ -208,7 +203,7 @@ EMPLOYER_RELIABILITY = {
             "C-RESPONSE", "Response rate", "indicator", "count_gte",
             "employer.referrals_sent_in_window", _param("theta_min"),
             "Referrals with an employer response divided by referrals sent in the window. "
-            + _ENOUGH + " 'No response' follows D-037.",
+            + _ENOUGH,
         ),
         _factor(
             "C-RESPONSE-TIME", "Median time to response", "indicator", "count_gte",
@@ -236,8 +231,7 @@ EMPLOYER_RELIABILITY = {
         _factor(
             "C-FEEDBACK", "Feedback", "indicator", "count_gte",
             "employer.feedback_in_window", _param("theta_min"),
-            "Summary of participant and employer feedback. The verification rule is part of "
-            "D-013. " + _ENOUGH,
+            "Summary of participant and employer feedback. " + _ENOUGH,
         ),
     ],
     "parameters": {
@@ -258,7 +252,7 @@ EMPLOYER_RELIABILITY = {
         "Each factor checks that there is enough evidence to show its indicator. Every "
         "indicator shows the count, the period, the source and the date worked out. Terms "
         "and conditions (pay band, contract type, hours) are shown as recorded and are not "
-        "scored. There is no overall score unless D-027 decides otherwise. The indicators "
+        "scored. There is no overall score. The indicators "
         "reflect only referrals recorded in PI 360."
     ),
 }  # fmt: skip
@@ -292,8 +286,7 @@ INITIAL = [
 ]
 
 CHANGE_NOTES = (
-    "First draft for product owner review (T-048). Structure only: every threshold and "
-    "weight waits for a decision."
+    "First draft for review. Every threshold and weight still needs a value."
 )
 
 

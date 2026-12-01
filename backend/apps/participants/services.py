@@ -61,11 +61,11 @@ def is_target(name: str) -> bool:
 
 GENDERS = {"f": "female", "female": "female", "m": "male", "male": "male", "other": "other"}
 IMPORT_RULES = [
-    "A row is held (not loaded) if full name or enrollment number is missing (D-050), or if "
+    "A row is held (not loaded) if full name or enrollment number is missing, or if "
     "project, cohort or course is missing or not in the reference data (an enrollment cannot "
     "exist without them).",
     "A row matches an existing record on project + enrollment number; matched rows are "
-    "skipped, never updated (D-059: imports add new people only).",
+    "skipped, never updated (imports add new people only).",
     "Unknown county, gender or age become blank/unknown with a warning; they never block a row.",
     "Rows already loaded from an earlier file (same key and content) are skipped.",
     "Possible duplicates found after a load are queued for a steward and are never merged "
