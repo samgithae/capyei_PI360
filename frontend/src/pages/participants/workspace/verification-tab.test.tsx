@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { VerificationTab } from './verification-tab';
 
@@ -38,6 +44,14 @@ const profile = {
   },
 };
 
+// The trainer assessment card on this tab reads its own endpoint; it has nothing to show here.
+const route = (body: unknown) => (url: string) =>
+  Promise.resolve(
+    url.includes('assessment')
+      ? { instrument: [], scale: [1, 5], draft: null, history: [] }
+      : body,
+  );
+
 function show() {
   render(
     <QueryClientProvider client={new QueryClient()}>
@@ -48,7 +62,7 @@ function show() {
 
 describe('VerificationTab bulk check', () => {
   beforeEach(() => {
-    api.mockReset().mockResolvedValue(profile);
+    api.mockReset().mockImplementation(route(profile));
     post.mockReset().mockResolvedValue({});
   });
 
@@ -77,5 +91,67 @@ describe('VerificationTab bulk check', () => {
     fireEvent.click(await screen.findByLabelText('Select Welding'));
     const apply = screen.getByText('Apply to 1 selected') as HTMLButtonElement;
     expect(apply.disabled).toBe(true);
+  });
+});
+
+describe('VerificationTab filters and evidence requests', () => {
+  const checked = {
+    ...profile,
+    skills: [
+      {
+        ...profile.skills[0],
+        verified: true,
+        verification: {
+          status: 'verified',
+          method: 'interview',
+          notes: '',
+          decided_by: 'amina',
+          decided_at: '2026-11-20',
+        },
+      },
+      profile.skills[1],
+    ],
+  };
+  beforeEach(() => {
+    api.mockReset().mockImplementation(route(checked));
+    post.mockReset().mockResolvedValue({});
+  });
+
+  it('a count tile filters the list to that status and back', async () => {
+    show();
+    await screen.findByLabelText('Select Cooking');
+    fireEvent.click(screen.getByRole('button', { name: /^1\s*Verified$/ }));
+    expect(screen.queryByLabelText('Select Cooking')).toBeNull();
+    expect(screen.getByLabelText('Select Welding')).toBeTruthy();
+    fireEvent.click(screen.getByText('Show all'));
+    expect(screen.getByLabelText('Select Cooking')).toBeTruthy();
+  });
+
+  it('an evidence request must say what is needed, then saves as pending', async () => {
+    show();
+    await screen.findByLabelText('Select Cooking');
+    fireEvent.click(screen.getByRole('button', { name: /Request evidence/ }));
+    const dialog = await screen.findByRole('dialog');
+    const submit = within(dialog).getByRole('button', {
+      name: 'Request evidence',
+    });
+    fireEvent.click(submit);
+    expect(
+      await within(dialog).findByText('Say what evidence is needed.'),
+    ).toBeTruthy();
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.change(within(dialog).getByLabelText(/What evidence is needed/), {
+      target: { value: 'Certificate copy' },
+    });
+    fireEvent.click(submit);
+    await waitFor(() =>
+      expect(post).toHaveBeenCalledWith('/participants/p1/verification', {
+        kind: 'skill',
+        id: 's2',
+        status: 'pending',
+        method: '',
+        notes: 'Certificate copy',
+      }),
+    );
   });
 });

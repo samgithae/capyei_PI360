@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { cvPaths, type CvDoc } from './cv-types';
 
 /** Where the youth goes to finish their CV: the profile page, already on the edit view. */
-export const COMPLETE_CV_PATH = '/me/profile?cv=edit#my-cv';
+export const COMPLETE_CV_PATH = '/me/profile?tab=cv&cv=edit#my-cv';
 
 /** The youth's own CV document. Shares its cache entry with the CV on the profile page. */
 export function useMyCv(enabled = true) {

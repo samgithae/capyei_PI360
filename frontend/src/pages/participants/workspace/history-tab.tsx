@@ -1,15 +1,15 @@
 import { useAuth } from '@/auth/auth-context';
-import { Link } from 'react-router';
+import { useQueryClient } from '@tanstack/react-query';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { DataCard } from '@/components/data-card';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
-import type { Fact } from '../cv/cv-types';
-import { useProfile } from './queries';
+import { CvEditor } from '../cv/cv-editor';
+import { cvPaths, type Fact } from '../cv/cv-types';
+import { useCv, useProfile } from './queries';
 import { entryStatus } from './readiness';
-import { monthsText, shortDate, type Detail } from './types';
+import { shortDate, type Detail } from './types';
 
-function Check({ f }: { f: Fact }) {
+export function Check({ f }: { f: Fact }) {
   const s = entryStatus(f);
   if (s === 'verified')
     return (
@@ -29,34 +29,16 @@ function Check({ f }: { f: Fact }) {
         Rejected
       </Badge>
     );
+  if (s === 'pending')
+    return (
+      <Badge variant="info" appearance="light" size="sm">
+        Pending check
+      </Badge>
+    );
   return (
     <Badge variant="secondary" appearance="light" size="sm">
       {f.source === 'youth' ? 'Self-reported' : 'Not verified'}
     </Badge>
-  );
-}
-
-function Item({
-  title,
-  lines,
-  fact,
-}: {
-  title: string;
-  lines: (string | null | undefined)[];
-  fact?: Fact;
-}) {
-  return (
-    <li className="flex flex-wrap items-start justify-between gap-2 p-4">
-      <div className="min-w-0">
-        <p className="font-medium break-words">{title}</p>
-        {lines.filter(Boolean).map((l, i) => (
-          <p key={i} className="text-sm break-words text-muted-foreground">
-            {l}
-          </p>
-        ))}
-      </div>
-      {fact && <Check f={fact} />}
-    </li>
   );
 }
 
@@ -65,10 +47,16 @@ const range = (a?: string | null, b?: string | null, current?: boolean) =>
     .filter(Boolean)
     .join(' to ');
 
-/** Education, work and practical experience, newest first, with how each entry was checked. */
+/**
+ * Education, work, practical experience, certifications and languages, newest first, each with
+ * how staff checked it. Staff who may edit add, change and remove entries right here; it is the
+ * same editor (and the same save) as the CV Profile tab, so the two never disagree.
+ */
 export function HistoryTab({ p }: { p: Detail }) {
   const { can } = useAuth();
+  const qc = useQueryClient();
   const q = useProfile(p.id);
+  const cv = useCv(p.id);
   if (!can('participants.view_profile'))
     return (
       <EmptyState
@@ -79,130 +67,44 @@ export function HistoryTab({ p }: { p: Detail }) {
   if (q.isError)
     return <ErrorState error={q.error} onRetry={() => void q.refetch()} />;
   if (!q.data) return <LoadingState />;
-  const d = q.data;
-  const work = d.experience
-    .slice()
-    .sort((a, b) => (b.start_date ?? '').localeCompare(a.start_date ?? ''));
-  const empty =
-    !d.qualifications.length &&
-    !d.experience.length &&
-    !d.practical.length &&
-    !d.certifications.length &&
-    !p.enrollments.length;
+  const training = p.enrollments.filter((e) => e.course || e.institution);
+  const changed = () => {
+    void qc.invalidateQueries({ queryKey: ['participant-profile', p.id] });
+    void qc.invalidateQueries({ queryKey: ['participant-cv', p.id] });
+  };
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
-          To change these entries, use the CV Profile tab.
-        </p>
-        {can('participants.edit') && (
-          <Button asChild size="sm" variant="outline">
-            <Link to="?tab=cv">Edit on CV Profile</Link>
-          </Button>
-        )}
-      </div>
-      {empty && (
-        <EmptyState
-          title="No education or experience recorded"
-          hint="Add them on the CV Profile tab. If the youth has no work experience yet, tick that there; it does not lower the CV completeness."
-        />
-      )}
-      {(d.qualifications.length > 0 || p.enrollments.length > 0) && (
-        <DataCard title="Education and training">
-          <ul className="divide-y divide-border">
-            {d.qualifications.map((x) => (
-              <Item
-                key={x.id}
-                fact={x}
-                title={x.title || x.level}
-                lines={[
-                  [x.level, x.institution].filter(Boolean).join(', '),
-                  [x.field_of_study, x.grade].filter(Boolean).join(', '),
-                  x.currently_studying
-                    ? `${x.start_year ?? ''} to present`.trim()
-                    : [x.start_year, x.year_awarded]
-                        .filter(Boolean)
-                        .join(' to '),
-                ]}
-              />
-            ))}
-            {p.enrollments
-              .filter((e) => e.course || e.institution)
-              .map((e) => (
-                <Item
-                  key={e.id}
-                  title={e.course || e.project}
-                  lines={[
-                    [e.institution, e.project].filter(Boolean).join(', '),
-                    range(e.enrolled_on, e.completed_on),
-                    'Project enrolment',
-                  ]}
-                />
-              ))}
-          </ul>
-        </DataCard>
-      )}
-      {work.length > 0 && (
-        <DataCard title="Work experience">
-          <ul className="divide-y divide-border">
-            {work.map((x) => (
-              <Item
-                key={x.id}
-                fact={x}
-                title={x.role_title}
-                lines={[
-                  [x.employer_name, x.sector].filter(Boolean).join(', '),
-                  [
-                    range(x.start_date, x.end_date, x.is_current),
-                    monthsText(x.months),
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                  x.responsibilities,
-                  x.achievements ? `Achievements: ${x.achievements}` : '',
-                ]}
-              />
-            ))}
-          </ul>
-        </DataCard>
-      )}
-      {d.practical.length > 0 && (
-        <DataCard title="Internships, attachments and volunteering">
-          <ul className="divide-y divide-border">
-            {d.practical.map((x) => (
-              <Item
-                key={x.id}
-                fact={x}
-                title={x.role || x.organisation}
-                lines={[
-                  [x.organisation, x.kind].filter(Boolean).join(', '),
-                  range(x.start_date, x.end_date),
-                  x.description,
-                ]}
-              />
-            ))}
-          </ul>
-        </DataCard>
-      )}
-      {d.certifications.length > 0 && (
-        <DataCard title="Certifications">
-          <ul className="divide-y divide-border">
-            {d.certifications.map((x) => (
-              <Item
-                key={x.id}
-                fact={x}
-                title={x.name}
-                lines={[
-                  x.issuer,
-                  [
-                    x.year_obtained,
-                    x.expiry_date ? `expires ${shortDate(x.expiry_date)}` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · '),
-                ]}
-              />
+      <CvEditor
+        sections="history"
+        paths={cvPaths(p.id, false)}
+        profile={q.data}
+        cv={cv.data}
+        photoVersion={0}
+        onChanged={changed}
+        badge={(f) => <Check f={f} />}
+        readOnly={!can('participants.edit')}
+      />
+      {training.length > 0 && (
+        <DataCard
+          title="Project training"
+          description="Courses taken through a project enrolment. Change them on the enrolment."
+        >
+          <ul className="divide-y divide-border text-sm">
+            {training.map((e) => (
+              <li key={e.id} className="space-y-0.5 p-4">
+                <p className="font-medium break-words">
+                  {e.course || e.project}
+                </p>
+                <p className="break-words text-muted-foreground">
+                  {[e.institution, e.project].filter(Boolean).join(', ')}
+                </p>
+                {range(e.enrolled_on, e.completed_on) && (
+                  <p className="text-xs text-muted-foreground">
+                    {range(e.enrolled_on, e.completed_on)}
+                  </p>
+                )}
+              </li>
             ))}
           </ul>
         </DataCard>

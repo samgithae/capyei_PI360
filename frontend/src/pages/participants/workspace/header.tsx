@@ -21,17 +21,35 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { DownloadCvButton } from '../cv/download-cv-button';
-import { useCv, useParticipantReferrals } from './queries';
+import {
+  useCv,
+  useParticipantPlacements,
+  useParticipantReferrals,
+} from './queries';
 import { isOpenStage } from './readiness';
 import { ReviewStrip } from './review-strip';
 import type { Detail } from './types';
 
-/** Placement state in one word, from real referrals only. */
-function placementBadge(stages: string[]) {
+/**
+ * Placement state in a few words, from real records only: a current placement episode first
+ * (recorded or imported), then the referral stages.
+ */
+export function placementBadge(
+  placements: { current: boolean; employer: string }[],
+  stages: string[],
+) {
+  const now = placements.find((x) => x.current);
+  if (now)
+    return {
+      label: now.employer ? `Placed at ${now.employer}` : 'Placed',
+      variant: 'success' as const,
+    };
   if (stages.includes('placed'))
     return { label: 'Placed', variant: 'success' as const };
   if (stages.some(isOpenStage))
     return { label: 'In referral', variant: 'info' as const };
+  if (placements.length > 0)
+    return { label: 'Placement ended', variant: 'secondary' as const };
   return null;
 }
 
@@ -57,7 +75,9 @@ export function IdentityHeader({
   const cv = useCv(p.id);
   const referrals = useParticipantReferrals(p.id);
   const enrolment = p.enrollments[0];
+  const placements = useParticipantPlacements(p.id);
   const placement = placementBadge(
+    placements.data?.results ?? [],
     referrals.data?.results.map((r) => r.stage) ?? [],
   );
   const headline = cv.data?.headline;
@@ -118,7 +138,12 @@ export function IdentityHeader({
               </Badge>
             )}
             {placement && (
-              <Badge variant={placement.variant} appearance="light" size="sm">
+              <Badge
+                variant={placement.variant}
+                appearance="light"
+                size="sm"
+                className="max-w-full truncate"
+              >
                 {placement.label}
               </Badge>
             )}

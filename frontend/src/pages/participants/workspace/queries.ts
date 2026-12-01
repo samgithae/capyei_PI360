@@ -1,4 +1,5 @@
 import { useAuth } from '@/auth/auth-context';
+import type { PlacementPage, PlacementRow } from '@/pages/cases/case-shared';
 import type {
   ReferralPage,
   ReferralRow,
@@ -43,3 +44,15 @@ export function useParticipantReferrals(id: string) {
 }
 
 export type { ReferralRow };
+
+/** Placement episodes of this youth (recorded or imported); same key as the casework card. */
+export function useParticipantPlacements(id: string) {
+  const { can } = useAuth();
+  return useQuery({
+    queryKey: ['placements', 'participant', id],
+    queryFn: () => api<PlacementPage>(`/placements?participant=${id}`),
+    enabled: can('placements.view'),
+  });
+}
+
+export type { PlacementRow };

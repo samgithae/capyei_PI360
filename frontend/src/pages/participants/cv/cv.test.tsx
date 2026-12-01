@@ -147,6 +147,78 @@ describe('CvProfile', () => {
     expect(clicked[0]).toBe('Samuel_Kamau_CV.pdf');
   });
 
+  it('shows the youth which of their own entries staff checked', async () => {
+    const fact = { source: 'youth', verified_by: '' };
+    const job = (id: string, verified: boolean) => ({
+      ...fact,
+      id,
+      verified,
+      role_title: id,
+      employer_name: 'Acme',
+      sector_id: null,
+      sector: '',
+      months: 6,
+      employment_type: 'Casual',
+      start_date: '2023-01-01',
+      end_date: '2023-12-01',
+      is_current: false,
+      responsibilities: '',
+      achievements: '',
+    });
+    const none: never[] = [];
+    const profile = {
+      qualifications: none,
+      skills: none,
+      experience: [job('Checked job', true), job('New job', false)],
+      certifications: none,
+      practical: none,
+      languages: none,
+      readiness: {
+        ...fact,
+        id: 'r1',
+        verified: false,
+        available_from: null,
+        work_patterns: none,
+        interest_sector_ids: none,
+        interest_sectors: none,
+        summary: '',
+        preferred_roles: none,
+        preferred_county_ids: none,
+        preferred_counties: none,
+        willing_to_relocate: null,
+        no_work_experience: false,
+      },
+      options: Object.fromEntries(
+        [
+          'levels',
+          'grades',
+          'skills',
+          'sectors',
+          'work_patterns',
+          'employment_types',
+          'practical_kinds',
+          'language_levels',
+          'languages',
+          'counties',
+          'verification_methods',
+          'verification_statuses',
+        ].map((k) => [k, none]),
+      ),
+    };
+    api.mockImplementation((path: string) =>
+      Promise.resolve(path === '/youth/me' ? { profile } : base),
+    );
+    wrap(<CvProfile id="me" self />);
+    await screen.findByText('My CV');
+    fireEvent.mouseDown(screen.getByText('Edit details'));
+    fireEvent.click(screen.getByText('Edit details'));
+    expect(await screen.findByText('Checked by staff')).toBeTruthy();
+    expect(screen.getByText('Not checked yet')).toBeTruthy();
+    expect(
+      screen.getByText(/If you change one, it is checked again/),
+    ).toBeTruthy();
+  });
+
   it('staff read the CV of the youth by id', async () => {
     api.mockResolvedValue(base);
     wrap(<CvProfile id="abc" />);
@@ -188,7 +260,7 @@ describe('CvCompletion', () => {
     expect(screen.getByText(/Still to add: skills/)).toBeTruthy();
     expect(
       screen.getByText('Complete my CV').closest('a')?.getAttribute('href'),
-    ).toBe('/me/profile?cv=edit#my-cv');
+    ).toBe('/me/profile?tab=cv&cv=edit#my-cv');
   });
 
   it('is only a congratulation at 100%, with no button', () => {

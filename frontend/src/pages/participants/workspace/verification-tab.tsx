@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { BadgeCheck, ShieldAlert } from 'lucide-react';
+import { BadgeCheck, FileQuestion, ShieldAlert } from 'lucide-react';
 import { api, ApiError, post } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -14,12 +14,14 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/states';
 import { LEVELS } from '../capability-fields';
 import { Field } from '../cv/cv-fields';
 import type { CvProfileData, Fact, Opt } from '../cv/cv-types';
+import { AssessmentCard } from './assessment-card';
 import {
   entries,
   entryStatus,
   verificationCounts,
   type EntryStatus,
 } from './readiness';
+import { StatTile } from './stat-tile';
 import { monthsText, shortDate } from './types';
 
 const STATUS: Record<
@@ -36,6 +38,25 @@ const STATUS: Record<
   unverified: { label: 'Not verified', variant: 'secondary' },
 };
 const SOURCE = { youth: 'Self-reported', import: 'Imported', staff: 'Staff' };
+
+type Filter = EntryStatus | 'all';
+/** Every count is also a filter: tap "Pending" to see only the entries waiting on evidence. */
+const TILES: {
+  key: Filter;
+  label: string;
+  tone?: 'success' | 'warning' | 'destructive' | 'info';
+}[] = [
+  { key: 'all', label: 'Total entries' },
+  { key: 'verified', label: 'Verified', tone: 'success' },
+  { key: 'pending', label: 'Pending', tone: 'info' },
+  { key: 'unverified', label: 'Not yet checked' },
+  {
+    key: 'needs_reassessment',
+    label: 'Changed since checked',
+    tone: 'warning',
+  },
+  { key: 'rejected', label: 'Rejected', tone: 'destructive' },
+];
 
 interface Row {
   kind: string;
@@ -105,31 +126,46 @@ function rowsOf(p: CvProfileData): { heading: string; rows: Row[] }[] {
   ];
 }
 
+export type ReviewAction = 'verified' | 'pending' | 'rejected' | null;
+
+const TITLES: Record<string, string> = {
+  verified: 'Verify',
+  pending: 'Request evidence',
+  rejected: 'Reject',
+};
+
 function ReviewDialog({
   id,
   row,
   methods,
   statuses,
+  action,
   onClose,
 }: {
   id: string;
   row: Row;
   methods: Opt[];
   statuses: Opt[];
+  /** Which button opened it; null is the general "Review again". */
+  action: ReviewAction;
   onClose: () => void;
 }) {
   const qc = useQueryClient();
   const v = row.fact.verification;
-  const [status, setStatus] = useState(v?.status ?? 'verified');
+  const [status, setStatus] = useState<string>(
+    action ?? v?.status ?? 'verified',
+  );
   const [method, setMethod] = useState(v?.method ?? '');
-  const [notes, setNotes] = useState(v?.notes ?? '');
+  // A fresh request or rejection needs its own reason, not the old note.
+  const [notes, setNotes] = useState(action ? '' : (v?.notes ?? ''));
+  const [missing, setMissing] = useState('');
   const save = useMutation({
     mutationFn: () =>
       post(`/participants/${id}/verification`, {
         kind: row.kind,
         id: row.fact.id,
         status,
-        method: status === 'needs_reassessment' ? '' : method,
+        method: status === 'verified' ? method : '',
         notes,
       }),
     onSuccess: () => {
@@ -142,25 +178,46 @@ function ReviewDialog({
     <FormModal
       open
       onOpenChange={(o) => !o && onClose()}
-      title={`Review: ${row.title}`}
-      description="Record how this entry was checked. Only “Verified” counts as checked for matching."
+      title={`${(action && TITLES[action]) || 'Review'}: ${row.title}`}
+      description={
+        status === 'pending'
+          ? 'Ask for the proof you need. The entry stays unverified until someone checks it.'
+          : 'Record how this entry was checked. Only “Verified” counts as checked for matching.'
+      }
+      submitLabel={(action && TITLES[action]) || 'Save'}
       pending={save.isPending}
       error={
-        save.isError
+        missing ||
+        (save.isError
           ? save.error instanceof ApiError
             ? save.error.message
             : 'Could not save. Try again.'
-          : ''
+          : '')
       }
-      onSubmit={() => save.mutate()}
+      onSubmit={() => {
+        // The server insists on a method and a rejection reason; an evidence request needs to
+        // say what is wanted, or nobody will know what to bring.
+        const need =
+          status === 'verified' && !method
+            ? 'Choose how it was checked.'
+            : status === 'pending' && !notes.trim()
+              ? 'Say what evidence is needed.'
+              : status === 'rejected' && !notes.trim()
+                ? 'Say why it was rejected.'
+                : '';
+        setMissing(need);
+        if (!need) save.mutate();
+      }}
     >
       <div className="space-y-3">
-        <SelectField
-          label="Outcome"
-          value={status}
-          options={statuses}
-          onChange={(s) => setStatus(s as typeof status)}
-        />
+        {!action && (
+          <SelectField
+            label="Outcome"
+            value={status}
+            options={statuses}
+            onChange={setStatus}
+          />
+        )}
         {status === 'verified' && (
           <SelectField
             label="How was it checked?"
@@ -171,8 +228,14 @@ function ReviewDialog({
           />
         )}
         <Field
-          label="Note (staff only)"
-          hint="Not shown on the CV or to the youth or employers."
+          label={
+            status === 'pending'
+              ? 'What evidence is needed? (staff only)'
+              : status === 'rejected'
+                ? 'Why is it rejected? (staff only)'
+                : 'Note (staff only)'
+          }
+          hint="Not shown on the CV or to employers. Tell the youth yourself if they need to act."
         >
           {(fid) => (
             <Textarea
@@ -288,8 +351,14 @@ function BulkBar({
 /** Every entry on the CV with who recorded it and where it stands with staff checks. */
 export function VerificationTab({ id }: { id: string }) {
   const { can } = useAuth();
-  const [reviewing, setReviewing] = useState<Row | null>(null);
+  const [reviewing, setReviewing] = useState<{
+    row: Row;
+    action: ReviewAction;
+  } | null>(null);
   const [picked, setPicked] = useState<string[]>([]);
+  const [filter, setFilter] = useState<Filter>('all');
+  const open = (row: Row, action: ReviewAction) =>
+    setReviewing({ row, action });
   const q = useQuery({
     queryKey: ['participant-profile', id],
     queryFn: () => api<CvProfileData>(`/participants/${id}/profile`),
@@ -302,6 +371,14 @@ export function VerificationTab({ id }: { id: string }) {
   const canEdit = can('participants.edit');
   const counts = verificationCounts(p);
   const groups = rowsOf(p).filter((g) => g.rows.length > 0);
+  const shown = groups
+    .map((g) => ({
+      ...g,
+      rows: g.rows.filter(
+        (r) => filter === 'all' || entryStatus(r.fact) === filter,
+      ),
+    }))
+    .filter((g) => g.rows.length > 0);
   const checkable = groups.flatMap((g) => g.rows).filter((r) => r.fact.id);
   const refs = checkable
     .filter((r) => picked.includes(r.fact.id as string))
@@ -321,33 +398,40 @@ export function VerificationTab({ id }: { id: string }) {
     );
   return (
     <div className="space-y-5">
-      <DataCard title="Verification summary">
-        <div className="flex flex-wrap gap-2 p-5 text-sm">
-          <Badge variant="success" appearance="light">
-            <BadgeCheck className="size-3" /> {counts.verified} of{' '}
-            {counts.total} verified
-          </Badge>
-          {counts.needs_reassessment > 0 && (
-            <Badge variant="warning" appearance="light">
-              <ShieldAlert className="size-3" /> {counts.needs_reassessment}{' '}
-              changed since checked
-            </Badge>
-          )}
-          {counts.pending > 0 && (
-            <Badge variant="info" appearance="light">
-              {counts.pending} pending
-            </Badge>
-          )}
-          {counts.rejected > 0 && (
-            <Badge variant="destructive" appearance="light">
-              {counts.rejected} rejected
-            </Badge>
-          )}
-          <Badge variant="secondary" appearance="light">
-            {counts.unverified} not yet checked
-          </Badge>
-        </div>
-      </DataCard>
+      <section
+        aria-label="Verification summary"
+        className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-6"
+      >
+        {TILES.map((t) => (
+          <StatTile
+            key={t.key}
+            label={t.label}
+            value={t.key === 'all' ? counts.total : counts[t.key]}
+            tone={t.tone}
+            active={filter === t.key}
+            onClick={() => setFilter(filter === t.key ? 'all' : t.key)}
+          />
+        ))}
+      </section>
+      {filter !== 'all' && (
+        <p className="text-sm text-muted-foreground">
+          Showing {STATUS[filter].label.toLowerCase()} entries only.{' '}
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-auto p-0 align-baseline text-primary"
+            onClick={() => setFilter('all')}
+          >
+            Show all
+          </Button>
+        </p>
+      )}
+      {shown.length === 0 && (
+        <EmptyState
+          title="No entries with this status"
+          hint="Pick another count above, or show all."
+        />
+      )}
 
       {canEdit && checkable.length > 1 && (
         <label className="flex items-center gap-2 text-sm">
@@ -363,7 +447,7 @@ export function VerificationTab({ id }: { id: string }) {
           Select all entries to check them together
         </label>
       )}
-      {groups.map((g) => (
+      {shown.map((g) => (
         <DataCard key={g.heading} title={g.heading}>
           <ul className="divide-y divide-border text-sm">
             {g.rows.map((r) => {
@@ -423,18 +507,53 @@ export function VerificationTab({ id }: { id: string }) {
                     </div>
                     {v?.notes && (
                       <p className="text-xs break-words text-muted-foreground">
-                        Note: {v.notes}
+                        {st === 'pending'
+                          ? 'Evidence requested'
+                          : st === 'rejected'
+                            ? 'Reason'
+                            : 'Note'}
+                        : {v.notes}
                       </p>
                     )}
                   </div>
                   {canEdit && r.fact.id && (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => setReviewing(r)}
-                    >
-                      {st === 'verified' ? 'Review again' : 'Review'}
-                    </Button>
+                    <div className="flex flex-wrap gap-1">
+                      {st === 'verified' ? (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => open(r, null)}
+                        >
+                          Review again
+                        </Button>
+                      ) : (
+                        <>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => open(r, 'verified')}
+                          >
+                            <BadgeCheck /> Verify
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => open(r, 'pending')}
+                          >
+                            <FileQuestion /> Request evidence
+                          </Button>
+                          {st !== 'rejected' && (
+                            <Button
+                              size="sm"
+                              variant="ghost"
+                              onClick={() => open(r, 'rejected')}
+                            >
+                              <ShieldAlert /> Reject
+                            </Button>
+                          )}
+                        </>
+                      )}
+                    </div>
                   )}
                 </li>
               );
@@ -452,14 +571,18 @@ export function VerificationTab({ id }: { id: string }) {
       )}
       {reviewing && (
         <ReviewDialog
-          key={reviewing.fact.id}
+          key={`${reviewing.row.fact.id}-${reviewing.action}`}
           id={id}
-          row={reviewing}
+          row={reviewing.row}
+          action={reviewing.action}
           methods={p.options.verification_methods}
           statuses={p.options.verification_statuses}
           onClose={() => setReviewing(null)}
         />
       )}
+
+      {/* The trainer's competency scores sit beside the skills they speak to. */}
+      <AssessmentCard participantId={id} />
     </div>
   );
 }

@@ -3,6 +3,42 @@ info:
   title: PI 360 API
   version: 0.1.0
 paths:
+  /api/v1/assessments/{id}/correct:
+    post:
+      operationId: assessment_correct
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - assessments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/audit/events:
     get:
       operationId: audit_events_list
@@ -41,6 +77,11 @@ paths:
         description: Number of results to return per page.
         schema:
           type: integer
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: Text in the action, who, or what
       - in: query
         name: request_id
         schema:
@@ -656,6 +697,24 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/contact-verification/flag-unverified:
+    post:
+      operationId: contact_verification_flag
+      description: |-
+        Put every visible youth with an unverified e-mail on the review list. Only does anything
+        once verification is required.
+      tags:
+      - contact-verification
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/employer/activate:
     post:
       operationId: employer_activate
@@ -799,6 +858,55 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/employer/leavers:
+    get:
+      operationId: employer_leavers_list
+      tags:
+      - employer
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/employer/leavers/{id}/review:
+    post:
+      operationId: employer_leavers_review
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - employer
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaverReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaverReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaverReview'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
           content:
             application/json:
               schema:
@@ -2072,6 +2180,54 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/employers/{id}/feedback/{cpk}/review:
+    post:
+      operationId: employers_feedback_review_create
+      description: Leave an entry out of the counts, or count it again (NEW-026).
+      parameters:
+      - in: path
+        name: cpk
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - employers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FeedbackReview'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/FeedbackReview'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/FeedbackReview'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/employers/{id}/history:
     get:
       operationId: employers_history
@@ -2292,6 +2448,22 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/employers/feedback-criteria:
+    get:
+      operationId: employers_feedback_criteria_retrieve
+      description: The criteria an entry can be scored on (NEW-026).
+      tags:
+      - employers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/employers/filters:
     get:
       operationId: employers_filters
@@ -2329,6 +2501,65 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/employers/reviews:
+    get:
+      operationId: employers_reviews_retrieve
+      description: 'The employer review queue (NEW-028): open first, then the closed
+        history.'
+      tags:
+      - employers
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/employers/reviews/{id}/decision:
+    post:
+      operationId: employers_reviews_decision_create
+      description: Record Monitor or Ignore, with a reason. It suspends nothing.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - employers
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewDecision'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReviewDecision'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReviewDecision'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -4292,6 +4523,87 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/v1/notifications:
+    get:
+      operationId: notifications_list
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/notifications/preferences:
+    get:
+      operationId: notification_preferences_get
+      tags:
+      - notifications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: notification_preferences_put
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Preferences'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Preferences'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Preferences'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/notifications/read:
+    post:
+      operationId: notifications_read
+      tags:
+      - notifications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Read'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Read'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Read'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/opportunities:
     get:
       operationId: opportunities_list
@@ -4980,6 +5292,163 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/participants/{id}/assessments:
+    get:
+      operationId: participant_assessments
+      description: 'The competency assessments of one youth: history, the draft and
+        the instrument.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+  /api/v1/participants/{id}/assessments/draft:
+    put:
+      operationId: participant_assessment_draft
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    delete:
+      operationId: participant_assessment_draft_discard
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/participants/{id}/assessments/submit:
+    post:
+      operationId: participant_assessment_submit
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/participants/{id}/availability:
+    get:
+      operationId: participant_availability
+      description: Open for opportunities, as staff see and correct it. Changing it
+        needs a reason.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+    put:
+      operationId: participant_availability_set
+      description: Open for opportunities, as staff see and correct it. Changing it
+        needs a reason.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/participants/{id}/consent:
     put:
       operationId: participants_consent_record
@@ -5007,6 +5476,69 @@ paths:
             schema:
               $ref: '#/components/schemas/Consent'
         required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/participants/{id}/contact-verification:
+    get:
+      operationId: participant_contact_verification
+      description: |-
+        Whether the youth's e-mail is verified, and how. An officer can record that they checked
+        it (a note is required).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: participant_contact_verification_record
+      description: |-
+        Whether the youth's e-mail is verified, and how. An officer can record that they checked
+        it (a note is required).
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
       security:
       - cookieAuth: []
       responses:
@@ -5586,6 +6118,31 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/participants/{id}/support:
+    get:
+      operationId: participant_support
+      description: |-
+        Module A flags of one youth, for the profile's Project & Account tab. Same permission as
+        the queue; a youth outside the caller's scope is a 404.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/participants/{id}/support-review:
     post:
       operationId: support_review
@@ -5644,6 +6201,42 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/Verification'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/participants/{id}/verification/bulk:
+    post:
+      operationId: participants_profile_verification_bulk
+      description: Check many of one youth's entries at once (Verified or Needs reassessment),
+        all or none.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - participants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkVerification'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BulkVerification'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BulkVerification'
         required: true
       security:
       - cookieAuth: []
@@ -5825,6 +6418,55 @@ paths:
           type: string
       tags:
       - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/participants/disability-import:
+    get:
+      operationId: participants_disability_import_report
+      description: |-
+        Find and copy disability answers from imported sheets (NEW-042, D-082). GET lists column
+        names and row counts only. POST is a dry run unless ``approved`` is true. Needs the right to
+        view and record disability, and the disability feature switched on.
+      tags:
+      - participants
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    post:
+      operationId: participants_disability_import_apply
+      description: |-
+        Find and copy disability answers from imported sheets (NEW-042, D-082). GET lists column
+        names and row counts only. POST is a dry run unless ``approved`` is true. Needs the right to
+        view and record disability, and the disability feature switched on.
+      tags:
+      - participants
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DisabilityImport'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DisabilityImport'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DisabilityImport'
+        required: true
       security:
       - cookieAuth: []
       responses:
@@ -6580,6 +7222,49 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/placements/{id}/exit-feedback:
+    post:
+      operationId: placements_exit_feedback
+      description: 'NEW-039: one staff-assisted exit feedback per ended placement
+        (D-079).'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - placements
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExitFeedback'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExitFeedback'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExitFeedback'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/placements/{id}/history:
     get:
       operationId: placements_history
@@ -7215,6 +7900,33 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/registrations/{id}/profile:
+    get:
+      operationId: registrations_profile
+      description: |-
+        The youth's own profile behind a sign-up, so an officer can look before approving.
+
+        A youth who confirmed their e-mail already fills a draft record (hidden from staff lists);
+        this is the one place staff see it. Without a draft the CV is ``null``.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - registrations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/registrations/{id}/reject:
     post:
       operationId: registrations_reject
@@ -7249,6 +7961,56 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/registrations/bulk:
+    post:
+      operationId: registrations_bulk
+      description: |-
+        Approve or reject many sign-ups at once. Each one is decided on its own, so one that
+        cannot be done (similar records on file, already decided) is reported and skipped.
+
+        Approve makes each a new youth (needs ``participants.edit``) and never overrides the
+        similar-records check: those must be opened and decided one by one.
+      tags:
+      - registrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Bulk'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Bulk'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Bulk'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/registrations/offers:
+    get:
+      operationId: registrations_offers
+      description: Project courses an officer can place an approved youth in.
+      tags:
+      - registrations
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+                description: Unspecified response body
+          description: ''
   /api/v1/registrations/submit:
     post:
       operationId: registrations_submit
@@ -7281,6 +8043,35 @@ paths:
   /api/v1/registrations/verify:
     post:
       operationId: registrations_verify
+      description: Confirm the e-mail and, with a password, open the youth's account
+        at once.
+      tags:
+      - registrations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterVerify'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegisterVerify'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegisterVerify'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/registrations/verify/check:
+    post:
+      operationId: registrations_verify_check
       description: 'Unauthenticated, rate-limited per IP and flag-gated: 404 while
         sign-up is off.'
       tags:
@@ -7300,14 +8091,23 @@ paths:
       security:
       - {}
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/reporting/dashboard:
     get:
       operationId: reporting_dashboard
       parameters:
       - in: query
         name: period
+        schema:
+          type: string
+      - in: query
+        name: project
         schema:
           type: string
       tags:
@@ -7340,6 +8140,10 @@ paths:
           type: string
       - in: query
         name: period
+        schema:
+          type: string
+      - in: query
+        name: project
         schema:
           type: string
       tags:
@@ -8368,6 +9172,50 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/youth/availability:
+    get:
+      operationId: youth_availability
+      description: The youth's own choice. No reason is needed.
+      tags:
+      - youth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+          description: ''
+    put:
+      operationId: youth_availability_set
+      description: The youth's own choice. No reason is needed.
+      tags:
+      - youth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: {}
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              additionalProperties: {}
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: {}
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/youth/consent:
     post:
       operationId: youth_consent
@@ -8445,6 +9293,77 @@ paths:
       - cookieAuth: []
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/youth/disability:
+    get:
+      operationId: youth_disability_get
+      description: 'The youth''s own disability answer: Yes/No with an optional description
+        (NEW-040).'
+      tags:
+      - youth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+    put:
+      operationId: youth_disability_set
+      description: 'The youth''s own disability answer: Yes/No with an optional description
+        (NEW-040).'
+      tags:
+      - youth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/YouthDisability'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/YouthDisability'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/YouthDisability'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/youth/job-change:
+    post:
+      operationId: youth_job_change
+      tags:
+      - youth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JobChange'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JobChange'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JobChange'
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
           content:
             application/json:
               schema:
@@ -8589,6 +9508,40 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/youth/placement/{id}/exit-feedback:
+    post:
+      operationId: youth_exit_feedback
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - youth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExitFeedback'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExitFeedback'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExitFeedback'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
   /api/v1/youth/profile:
     put:
       operationId: youth_profile_put
@@ -8608,6 +9561,23 @@ paths:
             schema:
               type: object
               additionalProperties: {}
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/youth/signup/submit:
+    post:
+      operationId: youth_signup_submit
+      description: A self-registered youth sends their completed profile for staff
+        review.
+      tags:
+      - youth
       security:
       - cookieAuth: []
       responses:
@@ -8828,6 +9798,35 @@ components:
           maxLength: 300
       required:
       - ids
+    BulkVerification:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          maxItems: 200
+        status:
+          $ref: '#/components/schemas/BulkVerificationStatusEnum'
+        method:
+          oneOf:
+          - $ref: '#/components/schemas/Method6d4Enum'
+          - $ref: '#/components/schemas/BlankEnum'
+        notes:
+          type: string
+          maxLength: 1000
+      required:
+      - items
+      - status
+    BulkVerificationStatusEnum:
+      enum:
+      - needs_reassessment
+      - verified
+      type: string
+      description: |-
+        * `needs_reassessment` - needs_reassessment
+        * `verified` - verified
     ClusterDecision:
       type: object
       properties:
@@ -8952,6 +9951,10 @@ components:
         confirm_similar:
           type: boolean
           default: false
+        cohort_course_id:
+          type: string
+          format: uuid
+          nullable: true
       required:
       - reason
     Decline:
@@ -8966,13 +9969,13 @@ components:
       type: object
       properties:
         disability:
-          $ref: '#/components/schemas/DisabilityEnum'
+          $ref: '#/components/schemas/DisabilityDisabilityEnum'
         description:
           type: string
           maxLength: 300
       required:
       - disability
-    DisabilityEnum:
+    DisabilityDisabilityEnum:
       enum:
       - not_recorded
       - 'yes'
@@ -8982,6 +9985,31 @@ components:
         * `not_recorded` - Not recorded
         * `yes` - Yes
         * `no` - No
+    DisabilityImport:
+      type: object
+      properties:
+        key:
+          type: string
+          maxLength: 200
+        yes_words:
+          type: array
+          items:
+            type: string
+            maxLength: 60
+          maxItems: 30
+        no_words:
+          type: array
+          items:
+            type: string
+            maxLength: 60
+          maxItems: 30
+        approved:
+          type: boolean
+          default: false
+      required:
+      - key
+      - no_words
+      - yes_words
     DuplicateReason:
       type: object
       properties:
@@ -9020,6 +10048,11 @@ components:
           $ref: '#/components/schemas/EmployerStatusEnum'
         notes:
           type: string
+        under_investigation:
+          type: boolean
+        investigation_note:
+          type: string
+          maxLength: 300
         confirm_duplicate:
           type: boolean
           default: false
@@ -9068,11 +10101,13 @@ components:
       - active
       - inactive
       - prospect
+      - suspended
       type: string
       description: |-
         * `active` - Active
         * `inactive` - Inactive
         * `prospect` - Prospect
+        * `suspended` - Suspended
     EmployerToken:
       type: object
       properties:
@@ -9107,6 +10142,26 @@ components:
         * `phone_call` - phone_call
         * `site_visit` - site_visit
         * `other` - other
+    ExitFeedback:
+      type: object
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          default: ''
+          maxLength: 1000
+        assisted:
+          type: boolean
+          default: true
+        given_on:
+          type: string
+          format: date
+          nullable: true
+      required:
+      - rating
     Export:
       type: object
       properties:
@@ -9153,11 +10208,51 @@ components:
         given_on:
           type: string
           format: date
+        kind:
+          $ref: '#/components/schemas/FeedbackKindEnum'
+        placement_id:
+          type: string
+          format: uuid
+          nullable: true
+        channel:
+          type: string
+          maxLength: 30
+        scores:
+          type: object
+          additionalProperties:
+            type: integer
       required:
       - given_on
       - party
       - rating
       - source
+    FeedbackKindEnum:
+      enum:
+      - general
+      - placement
+      type: string
+      description: |-
+        * `general` - About the employer
+        * `placement` - About one placement
+    FeedbackReview:
+      type: object
+      properties:
+        status:
+          $ref: '#/components/schemas/FeedbackReviewStatusEnum'
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - status
+    FeedbackReviewStatusEnum:
+      enum:
+      - included
+      - excluded
+      type: string
+      description: |-
+        * `included` - Counted
+        * `excluded` - Left out of the counts
     FeedbackSourceEnum:
       enum:
       - call
@@ -9262,7 +10357,7 @@ components:
         outcome:
           default: ''
           oneOf:
-          - $ref: '#/components/schemas/OutcomeEnum'
+          - $ref: '#/components/schemas/FollowUpCompleteOutcomeEnum'
           - $ref: '#/components/schemas/BlankEnum'
         still_employed:
           type: boolean
@@ -9289,8 +10384,24 @@ components:
           allOf:
           - $ref: '#/components/schemas/NewJob'
           nullable: true
+        current_work:
+          allOf:
+          - $ref: '#/components/schemas/WorkTermsFields'
+          nullable: true
       required:
       - evidence_source
+    FollowUpCompleteOutcomeEnum:
+      enum:
+      - same_employer
+      - changed_employer
+      - self_employed
+      - left_employment
+      type: string
+      description: |-
+        * `same_employer` - same_employer
+        * `changed_employer` - changed_employer
+        * `self_employed` - self_employed
+        * `left_employment` - left_employment
     FollowUpKindEnum:
       enum:
       - early
@@ -9473,6 +10584,24 @@ components:
           format: email
       required:
       - email
+    JobChange:
+      type: object
+      properties:
+        note:
+          type: string
+          maxLength: 500
+    LeaverReview:
+      type: object
+      properties:
+        rating:
+          type: integer
+          maximum: 5
+          minimum: 1
+        comment:
+          type: string
+          maxLength: 1000
+      required:
+      - rating
     Login:
       type: object
       properties:
@@ -9572,6 +10701,22 @@ components:
       description: |-
         * `end` - end
         * `same` - same
+    Method6d4Enum:
+      enum:
+      - assessment
+      - document
+      - institution
+      - interview
+      - other
+      - reference
+      type: string
+      description: |-
+        * `assessment` - assessment
+        * `document` - document
+        * `institution` - institution
+        * `interview` - interview
+        * `other` - other
+        * `reference` - reference
     MfaCode:
       type: object
       properties:
@@ -9743,18 +10888,6 @@ components:
         * `internship` - Internship
         * `apprenticeship` - Apprenticeship
         * `other` - Other
-    OutcomeEnum:
-      enum:
-      - same_employer
-      - changed_employer
-      - self_employed
-      - left_employment
-      type: string
-      description: |-
-        * `same_employer` - same_employer
-        * `changed_employer` - changed_employer
-        * `self_employed` - self_employed
-        * `left_employment` - left_employment
     OwnContact:
       type: object
       properties:
@@ -10036,8 +11169,21 @@ components:
           $ref: '#/components/schemas/_NewEnrollment'
         capability:
           $ref: '#/components/schemas/Profile'
+        disability:
+          $ref: '#/components/schemas/ParticipantCreateDisabilityEnum'
+        disability_description:
+          type: string
+          maxLength: 300
       required:
       - full_name_source
+    ParticipantCreateDisabilityEnum:
+      enum:
+      - 'yes'
+      - 'no'
+      type: string
+      description: |-
+        * `yes` - yes
+        * `no` - no
     ParticipantStatusEnum:
       enum:
       - active
@@ -10145,6 +11291,11 @@ components:
           $ref: '#/components/schemas/EmployerStatusEnum'
         notes:
           type: string
+        under_investigation:
+          type: boolean
+        investigation_note:
+          type: string
+          maxLength: 300
         confirm_duplicate:
           type: boolean
           default: false
@@ -10767,6 +11918,15 @@ components:
           $ref: '#/components/schemas/EvidenceSourceEnum'
       required:
       - source
+    Preferences:
+      type: object
+      properties:
+        muted_groups:
+          type: array
+          items:
+            type: string
+        digest_email:
+          type: boolean
     ProficiencyEnum:
       enum:
       - 1
@@ -10851,6 +12011,13 @@ components:
       required:
       - columns
       - project_code
+    Read:
+      type: object
+      properties:
+        ids:
+          type: array
+          items:
+            type: integer
     Reason:
       type: object
       properties:
@@ -11005,6 +12172,17 @@ components:
       - email
       - family_name
       - given_name
+    RegisterVerify:
+      type: object
+      properties:
+        token:
+          type: string
+          maxLength: 200
+        password:
+          type: string
+          maxLength: 128
+      required:
+      - token
     Reject:
       type: object
       properties:
@@ -11107,6 +12285,25 @@ components:
           minItems: 1
       required:
       - ids
+    ReviewDecision:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/ReviewDecisionOutcomeEnum'
+        reason:
+          type: string
+          maxLength: 500
+      required:
+      - outcome
+      - reason
+    ReviewDecisionOutcomeEnum:
+      enum:
+      - monitor
+      - ignore
+      type: string
+      description: |-
+        * `monitor` - Monitor
+        * `ignore` - Ignore
     ReviewNote:
       type: object
       properties:
@@ -11536,7 +12733,7 @@ components:
           $ref: '#/components/schemas/VerificationStatusEnum'
         method:
           oneOf:
-          - $ref: '#/components/schemas/VerificationMethodEnum'
+          - $ref: '#/components/schemas/Method6d4Enum'
           - $ref: '#/components/schemas/BlankEnum'
         notes:
           type: string
@@ -11545,22 +12742,6 @@ components:
       - id
       - kind
       - status
-    VerificationMethodEnum:
-      enum:
-      - assessment
-      - document
-      - institution
-      - interview
-      - other
-      - reference
-      type: string
-      description: |-
-        * `assessment` - assessment
-        * `document` - document
-        * `institution` - institution
-        * `interview` - interview
-        * `other` - other
-        * `reference` - reference
     VerificationSourceEnum:
       enum:
       - youth_confirmation
@@ -11603,6 +12784,25 @@ components:
       required:
       - id
       - kind
+    WorkTermsFields:
+      type: object
+      description: |-
+        NEW-035 (B25, A3): the employment type, and the salary or its band. The salary and band
+        need the restricted economic-data grant; the service refuses them on self-employment.
+      properties:
+        employment_type_id:
+          type: string
+          format: uuid
+          nullable: true
+        salary_amount:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          nullable: true
+        salary_band_id:
+          type: string
+          format: uuid
+          nullable: true
     YouthConsent:
       type: object
       properties:
@@ -11644,6 +12844,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/_YouthContact'
+    YouthDisability:
+      type: object
+      properties:
+        disability:
+          $ref: '#/components/schemas/YouthDisabilityDisabilityEnum'
+        description:
+          type: string
+          maxLength: 300
+      required:
+      - disability
+    YouthDisabilityDisabilityEnum:
+      enum:
+      - 'yes'
+      - 'no'
+      - not_recorded
+      type: string
+      description: |-
+        * `yes` - yes
+        * `no` - no
+        * `not_recorded` - not_recorded
     _Certification:
       type: object
       properties:

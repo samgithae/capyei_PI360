@@ -872,20 +872,18 @@ NOT_CAPTURED = [
 ]
 
 
-def support_queue(visible_ids, today: date, limit: int = 100) -> dict:
-    """Youth the caller may see who need a look, with the reason for each flag. Nothing here is
-    a score: a flag is a plain fact (a count or a number of days) against a number an
-    administrator sets. Youth reviewed recently are left out until the pause ends."""
+def _support_numbers() -> dict:
+    return {k: setting(k) for k in setting_values() if k.startswith("support.")}
+
+
+def _support_flags(ids: list, n: dict, now, today: date) -> dict:
+    """The flags of each youth given, before any review pause: {participant_id: [flag, ...]}.
+    Shared by the queue and the profile so the two can never disagree."""
     from datetime import timedelta
 
     from apps.participants import services as participants
     from apps.referrals import services as referrals
 
-    from .models import SupportReview
-
-    n = {k: setting(k) for k in setting_values() if k.startswith("support.")}
-    now = timezone.now()
-    ids = list(visible_ids)
     facts = referrals.support_facts(
         ids,
         since=now - timedelta(days=n["support.window_days"]),
@@ -915,7 +913,23 @@ def support_queue(visible_ids, today: date, limit: int = 100) -> dict:
                 f"Available since {since.isoformat()} ({d} days), never referred",
                 d,
             )
+    return flags
 
+
+def support_queue(visible_ids, today: date, limit: int = 100) -> dict:
+    """Youth the caller may see who need a look, with the reason for each flag. Nothing here is
+    a score: a flag is a plain fact (a count or a number of days) against a number an
+    administrator sets. Youth reviewed recently are left out until the pause ends."""
+    from datetime import timedelta
+
+    from apps.participants import services as participants
+
+    from .models import SupportReview
+
+    n = _support_numbers()
+    now = timezone.now()
+    ids = list(visible_ids)
+    flags = _support_flags(ids, n, now, today)
     paused = set(
         SupportReview.objects.filter(
             participant_id__in=list(flags),
@@ -941,6 +955,53 @@ def support_queue(visible_ids, today: date, limit: int = 100) -> dict:
         "truncated": len(rows) > limit,
         "not_captured": NOT_CAPTURED,
         "outcomes": REVIEW_OUTCOMES,
+    }
+
+
+def _staff_label(user) -> str:
+    """A reviewer's name for the screen; never an e-mail address."""
+    if user is None:
+        return ""
+    name = user.get_full_name().strip()
+    if name:
+        return name
+    login = user.get_username()
+    return "" if "@" in login else login
+
+
+def support_for(participant_id, today: date) -> dict:
+    """The support flags of one youth, for their profile. Same facts and numbers as the queue.
+    A recent review does not hide them here: it is shown beside them with the date the pause
+    ends, so an officer opening the profile sees both the concern and that someone acted."""
+    from datetime import timedelta
+
+    from .models import SupportReview
+
+    n = _support_numbers()
+    now = timezone.now()
+    flags = _support_flags([participant_id], n, now, today).get(participant_id, [])
+    last = (
+        SupportReview.objects.filter(participant_id=participant_id)
+        .select_related("reviewed_by")
+        .order_by("-created_at")
+        .first()
+    )
+    pause_ends = last.created_at + timedelta(days=n["support.review_days"]) if last else None
+    return {
+        "flags": flags,
+        "last_review": {
+            "outcome": last.outcome,
+            "outcome_label": REVIEW_OUTCOMES.get(last.outcome, last.outcome),
+            "note": last.note,
+            "by": _staff_label(last.reviewed_by),
+            "at": last.created_at.isoformat(),
+        }
+        if last
+        else None,
+        "paused_until": pause_ends.isoformat() if pause_ends and pause_ends > now else None,
+        "numbers": {k.removeprefix("support."): v for k, v in n.items()},
+        "outcomes": REVIEW_OUTCOMES,
+        "not_captured": NOT_CAPTURED,
     }
 
 

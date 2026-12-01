@@ -1,5 +1,6 @@
 import { type ReactNode } from 'react';
 import { Mail, MapPin, Phone, UserRound } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import type { CvDoc } from './cv-types';
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -58,16 +59,24 @@ const join = (...parts: (string | undefined | null)[]) =>
 export function CvDocument({
   cv,
   photoUrl,
+  sheet = false,
 }: {
   cv: CvDoc;
   photoUrl?: string | null;
+  /** Draw it as a sheet of A4 paper on a grey desk, as staff review it before sending. */
+  sheet?: boolean;
 }) {
   const c = cv.contact;
   const pref = cv.preferences;
   return (
     <article
       aria-label={`${cv.name} curriculum vitae`}
-      className="mx-auto max-w-3xl space-y-5 rounded-lg border border-border bg-card p-5 text-sm shadow-xs sm:p-8"
+      className={cn(
+        'mx-auto space-y-5 border border-border bg-card p-5 text-sm',
+        sheet
+          ? 'w-full max-w-[210mm] rounded-sm shadow-md sm:min-h-[297mm] sm:px-[18mm] sm:py-[16mm] sm:text-[0.95rem]'
+          : 'max-w-3xl rounded-lg shadow-xs sm:p-8',
+      )}
     >
       <header className="flex items-start justify-between gap-4">
         <div className="min-w-0 space-y-1">

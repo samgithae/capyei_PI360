@@ -257,6 +257,25 @@ class SupportQueueView(APIView):
         )
 
 
+class ParticipantSupportView(APIView):
+    """Module A flags of one youth, for the profile's Project & Account tab. Same permission as
+    the queue; a youth outside the caller's scope is a 404."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"GET": "participants.view_profile"}
+
+    @extend_schema(operation_id="participant_support", responses={200: dict})
+    def get(self, request, pk):
+        from datetime import date
+
+        from apps.participants import services as participants
+
+        p = participants.find_active(pk) if participants.is_visible(request.user, pk) else None
+        if p is None:
+            raise NotFound()
+        return Response(services.support_for(p.pk, date.today()))
+
+
 class SupportReviewView(APIView):
     """An officer records that they looked at a flagged youth (pauses the flag for a while)."""
 

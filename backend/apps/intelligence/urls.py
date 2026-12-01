@@ -19,6 +19,7 @@ urlpatterns = [
     path("assessments/<uuid:pk>/correct", v.AssessmentCorrectView.as_view()),
     path("youth/availability", v.YouthAvailabilityView.as_view()),
     path("support/queue", v.SupportQueueView.as_view()),
+    path("participants/<uuid:pk>/support", v.ParticipantSupportView.as_view()),
     path("participants/<uuid:pk>/support-review", v.SupportReviewView.as_view()),
     path("rules", v.RuleSetListView.as_view()),
     path("rules/settings", v.RuleSettingsView.as_view()),

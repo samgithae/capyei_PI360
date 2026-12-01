@@ -58,6 +58,9 @@ function Repeatable<T extends Fact>({
   options,
   confirmText,
   footer,
+  badge,
+  readOnly = false,
+  emptyText = 'Nothing added yet.',
 }: {
   title: string;
   addLabel: string;
@@ -69,6 +72,11 @@ function Repeatable<T extends Fact>({
   options: ProfileOptions;
   confirmText: string;
   footer?: ReactNode;
+  /** Shown beside each row, e.g. how staff checked the entry. */
+  badge?: (x: T) => ReactNode;
+  /** Roles that may look but not change: no Add, Edit or Remove. */
+  readOnly?: boolean;
+  emptyText?: string;
 }) {
   const [editing, setEditing] = useState<T | 'new' | null>(null);
   const [removing, setRemoving] = useState<T | null>(null);
@@ -83,21 +91,23 @@ function Repeatable<T extends Fact>({
     <DataCard
       title={title}
       toolbar={
-        <Button
-          size="sm"
-          variant="outline"
-          onClick={() => {
-            save.reset();
-            setEditing('new');
-          }}
-        >
-          <Plus /> {addLabel}
-        </Button>
+        !readOnly && (
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => {
+              save.reset();
+              setEditing('new');
+            }}
+          >
+            <Plus /> {addLabel}
+          </Button>
+        )
       }
     >
       <div className="space-y-3 p-5 text-sm">
         {items.length === 0 && (
-          <p className="text-muted-foreground">Nothing added yet.</p>
+          <p className="text-muted-foreground">{emptyText}</p>
         )}
         <ul className="divide-y divide-border">
           {items.map((x) => {
@@ -107,40 +117,48 @@ function Repeatable<T extends Fact>({
                 key={x.id}
                 className="flex items-start justify-between gap-3 py-2 first:pt-0"
               >
-                <div className="min-w-0">
-                  <p className="font-medium">{d.title}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium break-words">{d.title}</p>
                   {d.when && (
                     <p className="text-xs text-muted-foreground">{d.when}</p>
                   )}
-                  {d.lines?.filter(Boolean).map((l) => (
-                    <p key={l} className="text-muted-foreground">
+                  {d.lines?.filter(Boolean).map((l, i) => (
+                    <p
+                      key={i}
+                      className="break-words whitespace-pre-line text-muted-foreground"
+                    >
                       {l}
                     </p>
                   ))}
                 </div>
-                <div className="flex shrink-0 gap-1">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Edit ${d.title}`}
-                    onClick={() => {
-                      save.reset();
-                      setEditing(x);
-                    }}
-                  >
-                    <Pencil />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-label={`Remove ${d.title}`}
-                    onClick={() => {
-                      save.reset();
-                      setRemoving(x);
-                    }}
-                  >
-                    <Trash2 />
-                  </Button>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
+                  {badge?.(x)}
+                  {!readOnly && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Edit ${d.title}`}
+                        onClick={() => {
+                          save.reset();
+                          setEditing(x);
+                        }}
+                      >
+                        <Pencil />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        aria-label={`Remove ${d.title}`}
+                        onClick={() => {
+                          save.reset();
+                          setRemoving(x);
+                        }}
+                      >
+                        <Trash2 />
+                      </Button>
+                    </>
+                  )}
                 </div>
               </li>
             );
@@ -398,6 +416,8 @@ export function CvEditor({
   photoVersion,
   onChanged,
   sections = 'all',
+  badge,
+  readOnly = false,
 }: {
   paths: CvPaths;
   profile: CvProfileData;
@@ -407,9 +427,23 @@ export function CvEditor({
   /** "history" shows only education, work, practical experience, certifications and languages
    * (the Education & Experience tab); "all" is the full CV editor. */
   sections?: 'all' | 'history';
+  /** How staff checked each entry, drawn beside it (staff workspace only). */
+  badge?: (f: Fact) => ReactNode;
+  readOnly?: boolean;
 }) {
   const all = sections === 'all';
+  // The history tab is for reading a whole career at a glance, so it shows the full detail.
+  const detailed = !all;
+  const whose = paths.self ? 'your CV' : "the youth's CV";
+  const newest = <X,>(
+    list: X[],
+    key: (x: X) => string | number | null | undefined,
+  ) =>
+    list
+      .slice()
+      .sort((a, b) => String(key(b) ?? '').localeCompare(String(key(a) ?? '')));
   const save = useProfileSave(paths, onChanged);
+  const shared = { save, options: profile.options, badge, readOnly };
   const [about, setAbout] = useState(false);
   const o = profile.options;
   const r = profile.readiness;
@@ -493,31 +527,38 @@ export function CvEditor({
         title="Education"
         addLabel="Add education"
         section="qualifications"
-        items={profile.qualifications}
-        save={save}
-        confirmText="This education record will be removed from your CV."
+        items={newest(profile.qualifications, (q) =>
+          q.currently_studying ? 9999 : (q.year_awarded ?? q.start_year),
+        )}
+        {...shared}
+        confirmText={`This education record will be removed from ${whose}.`}
         describe={(q) => ({
           title: q.title || q.level,
           when: q.currently_studying
             ? `${q.start_year ?? ''} - Present`
             : [q.start_year, q.year_awarded].filter(Boolean).join(' - '),
-          lines: [join(q.institution, q.title ? q.level : '', q.grade)],
+          lines: [
+            join(q.institution, q.title ? q.level : '', q.grade),
+            detailed ? q.field_of_study : '',
+          ],
         })}
         Dialog={EducationDialog}
-        options={o}
       />
 
       <Repeatable
         title="Work experience"
         addLabel="Add work experience"
         section="experience"
-        items={profile.experience}
-        save={save}
-        confirmText="This job will be removed from your CV."
+        items={newest(profile.experience, (e) =>
+          e.is_current ? '9999' : e.start_date,
+        )}
+        {...shared}
+        confirmText={`This job will be removed from ${whose}.`}
+        emptyText={detailed ? 'No formal work experience recorded.' : undefined}
         describe={(e) => ({
           title: e.role_title,
           when: e.start_date
-            ? `${e.start_date} - ${e.is_current ? 'Present' : (e.end_date ?? '')}`
+            ? `${e.start_date} - ${e.is_current ? 'Present' : (e.end_date ?? '')}${detailed && e.months ? ` (${e.months} months)` : ''}`
             : `${e.months} months`,
           lines: [
             join(
@@ -525,13 +566,16 @@ export function CvEditor({
               e.employment_type
                 ? opt(o.employment_types, e.employment_type)
                 : '',
+              detailed ? e.sector : '',
             ),
+            detailed ? e.responsibilities : '',
+            detailed && e.achievements ? `Achievements: ${e.achievements}` : '',
           ],
         })}
         Dialog={ExperienceDialog}
-        options={o}
         footer={
-          profile.experience.length === 0 && (
+          profile.experience.length === 0 &&
+          !readOnly && (
             <label className="flex items-center gap-2">
               <Checkbox
                 checked={r.no_work_experience}
@@ -550,18 +594,18 @@ export function CvEditor({
         title="Internships and practical experience"
         addLabel="Add practical experience"
         section="practical"
-        items={profile.practical}
-        save={save}
-        confirmText="This entry will be removed from your CV."
+        items={newest(profile.practical, (x) => x.start_date)}
+        {...shared}
+        confirmText={`This entry will be removed from ${whose}.`}
         describe={(x) => ({
           title: x.role || opt(o.practical_kinds, x.kind),
           when: [x.start_date, x.end_date].filter(Boolean).join(' - '),
           lines: [
             join(x.organisation, x.role ? opt(o.practical_kinds, x.kind) : ''),
+            detailed ? x.description : '',
           ],
         })}
         Dialog={PracticalDialog}
-        options={o}
       />
 
       {all && (
@@ -572,9 +616,9 @@ export function CvEditor({
         title="Certifications and training"
         addLabel="Add certification"
         section="certifications"
-        items={profile.certifications}
-        save={save}
-        confirmText="This certification will be removed from your CV."
+        items={newest(profile.certifications, (c) => c.year_obtained)}
+        {...shared}
+        confirmText={`This certification will be removed from ${whose}.`}
         describe={(c) => ({
           title: c.name,
           when: c.year_obtained ? String(c.year_obtained) : '',
@@ -583,7 +627,6 @@ export function CvEditor({
           ],
         })}
         Dialog={CertificationDialog}
-        options={o}
       />
 
       <Repeatable
@@ -591,14 +634,13 @@ export function CvEditor({
         addLabel="Add language"
         section="languages"
         items={profile.languages}
-        save={save}
-        confirmText="This language will be removed from your CV."
+        {...shared}
+        confirmText={`This language will be removed from ${whose}.`}
         describe={(l) => ({
           title: l.language,
           lines: [opt(o.language_levels, l.proficiency)],
         })}
         Dialog={LanguageDialog}
-        options={o}
       />
     </div>
   );

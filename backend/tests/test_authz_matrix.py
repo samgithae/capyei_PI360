@@ -303,6 +303,7 @@ MATRIX = {
     "exports/table/<slug:table>": {"POST": "exports.identifiable"},
     "exports/fields/<slug:table>": {"GET": "exports.identifiable"},
     "exports/<uuid:pk>/download": {"GET": "exports.deidentified"},
+    "participants/<uuid:pk>/support": {"GET": "participants.view_profile"},
     "participants/<uuid:pk>/support-review": {"POST": "referrals.edit"},
     "participants/<uuid:pk>/availability": {"GET": "participants.view", "PUT": "participants.edit"},
     "participants/<uuid:pk>/assessments": {"GET": "ydm.view"},

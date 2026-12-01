@@ -131,3 +131,47 @@ def test_scope_and_permissions(opp, make_user):
     )
     assert nope.status_code == 404  # outside the officer's scope
     assert "Missing documents" in queue(make_user("admin", "Administrator"))["not_captured"][0]
+
+
+def profile_support(user, p):
+    return api(user).get(f"/api/v1/participants/{p.pk}/support")
+
+
+def test_the_profile_shows_the_same_flags_as_the_queue(opp, make_user):
+    a, calm = youth("Two Rejections"), youth("Calm")
+    refer(a, opp, "rejected")
+    refer(a, opp, "rejected")
+    admin = make_user("admin", "Administrator")
+    body = profile_support(admin, a).json()
+    assert [f["code"] for f in body["flags"]] == ["unsuccessful"]
+    assert body["flags"] == queue(admin)["items"][0]["flags"]
+    assert body["last_review"] is None and body["paused_until"] is None
+    assert "Missing documents" in body["not_captured"][0]
+    assert profile_support(admin, calm).json()["flags"] == []
+
+
+def test_a_review_keeps_the_flags_on_the_profile_and_shows_the_pause(opp, make_user):
+    a = youth("Two Rejections")
+    refer(a, opp, "rejected")
+    refer(a, opp, "rejected")
+    admin = make_user("admin@example.org", "Administrator")
+    api(admin).post(
+        f"/api/v1/participants/{a.pk}/support-review",
+        {"outcome": "contacted", "note": "Called"},
+        content_type="application/json",
+    )
+    body = profile_support(admin, a).json()
+    assert queue(admin)["items"] == []  # paused in the queue ...
+    assert [f["code"] for f in body["flags"]] == ["unsuccessful"]  # ... still visible here
+    review = body["last_review"]
+    assert review["outcome_label"] == "Contacted the youth" and review["note"] == "Called"
+    assert "@" not in review["by"]  # never an e-mail address
+    assert body["paused_until"]
+
+
+def test_profile_support_permission_and_scope(opp, make_user):
+    a = youth("Someone")
+    officer = make_user("amina", "Placement officer")
+    assert profile_support(officer, a).status_code == 404  # outside the caseload
+    assert profile_support(make_user("analyst", "M&E analyst"), a).status_code == 403
+    assert Client().get(f"/api/v1/participants/{a.pk}/support").status_code in (401, 403)
