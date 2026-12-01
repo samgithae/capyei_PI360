@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Section } from '@/components/shared/info-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { EmptyState, ErrorState, LoadingState } from '@/components/states';
+import { EmployerChartsPanel } from './employer-charts';
 import type { Dashboard, EmployerMe } from './employer-types';
 
 /** A figure that is also a link to the list it counts. */
@@ -199,6 +200,8 @@ export function EmployerDashboardPage() {
           </div>
         </section>
       )}
+
+      {d.can.referrals && <EmployerChartsPanel />}
 
       {r && !noReferrals && (
         <div className="grid gap-5 lg:grid-cols-2">

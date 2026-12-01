@@ -448,6 +448,19 @@ class OwnDashboardView(APIView):
         return Response(services.dashboard(request.user))
 
 
+class OwnAnalyticsView(APIView):
+    """The dashboard charts. A separate request, so the dashboard figures load without waiting
+    for them. Counts only; a role that may not open referrals gets ``can`` and no charts."""
+
+    permission_classes = [HasPermission]
+    required_permission = {"GET": "employer.view_dashboard"}
+
+    @extend_schema(operation_id="employer_analytics", responses={200: dict})
+    def get(self, request):
+        company(request)  # 404 when the account has no active company
+        return Response(services.analytics(request.user))
+
+
 VIEW_LEAVERS, REVIEW_LEAVERS = "employer.view_leavers", "employer.review_leavers"
 
 

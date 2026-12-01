@@ -727,6 +727,20 @@ def names(ids) -> dict:
     return {p.pk: str(p) for p in Participant.objects.filter(pk__in=list(ids))}
 
 
+def gender_counts(ids) -> dict:
+    """``{gender code: number}`` for a batch of youth. Counts only, for charts that must not
+    name or point at anyone; the caller decides how small a group may be shown."""
+    from django.db.models import Count
+
+    rows = (
+        Participant.objects.filter(pk__in=list(ids))
+        .order_by()
+        .values("gender")
+        .annotate(n=Count("pk"))
+    )
+    return {r["gender"]: r["n"] for r in rows}
+
+
 def ready_since(ids, today) -> dict:
     """``{id: date}`` for enrolled or completed youth who said they can start work, and from
     when. Those with no availability recorded are left out: that is missing, not "not ready"."""

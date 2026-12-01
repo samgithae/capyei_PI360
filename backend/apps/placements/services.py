@@ -938,6 +938,17 @@ def leavers_of_employer(employer_id) -> list[dict]:
     ]
 
 
+def hires_of_employer(employer_id) -> list[tuple]:
+    """``(youth id, start date)`` for every real placement at this company, running or ended
+    (one recorded twice is left out). For the company's own charts: no other field is read."""
+    return [
+        (youth, start or created.date())
+        for youth, start, created in Placement.objects.filter(
+            employer_id=employer_id, status=PLACED
+        ).values_list("enrollment__participant_id", "start_date", "created_at")
+    ]
+
+
 @transaction.atomic
 def record_employer_review(
     *, actor, employer_id, placement_id, rating, comment="", given_on=None

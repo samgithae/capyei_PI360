@@ -13,6 +13,7 @@ urlpatterns = [
     path("employer/staff", views.EmployerStaffView.as_view()),
     path("employer/staff/<uuid:mpk>", views.EmployerStaffMemberView.as_view()),
     path("employer/dashboard", d.OwnDashboardView.as_view()),
+    path("employer/analytics", d.OwnAnalyticsView.as_view()),
     path("employer/profile", d.OwnProfileView.as_view()),
     path("employer/logo", d.OwnLogoView.as_view()),
     path("employer/contacts", d.OwnContactListView.as_view()),

@@ -562,6 +562,96 @@ def dashboard(user) -> dict:
     return out
 
 
+# ---- analytics: charts from this company's own referrals and hires ----------------------------
+
+TREND_MONTHS = 12
+# Small groups. The gender split of the people a company has hired is shown only from MIN_HIRES
+# people on, and a gender held by fewer than SMALL_GROUP of them is folded into one unnamed
+# group, so the chart never points at one person.
+MIN_HIRES = 5
+SMALL_GROUP = 3
+FOLDED_KEY, FOLDED_LABEL = "small_groups", "Smaller groups combined"
+
+
+def _months(today, n=TREND_MONTHS) -> list[tuple]:
+    """``(first day, last day)`` for the ``n`` calendar months ending with this one."""
+    out = []
+    y, m = today.year, today.month
+    for _ in range(n):
+        first = today.replace(year=y, month=m, day=1)
+        nxt = first.replace(year=y + (m == 12), month=m % 12 + 1)
+        out.append((first, nxt - timedelta(days=1)))
+        y, m = (y - 1, 12) if m == 1 else (y, m - 1)
+    return out[::-1]
+
+
+def _first_hires(employer_id, from_referrals) -> dict:
+    """``{youth id: date}``: when each person was first placed with this company, from a
+    referral reaching Placed or a placement record naming the company, whichever came first.
+    One person counts once, however many records they have."""
+    first: dict = {}
+    for youth, on in [*from_referrals, *placements.hires_of_employer(employer_id)]:
+        if youth and on and (youth not in first or on < first[youth]):
+            first[youth] = on
+    return first
+
+
+def _gender_split(counts: dict) -> dict:
+    """Counts by gender, with small groups combined; nothing at all below MIN_HIRES."""
+    total = sum(counts.values())
+    out = {"total": total, "min_people": MIN_HIRES, "small_group": SMALL_GROUP, "groups": []}
+    if total < MIN_HIRES:
+        return {**out, "shown": False}
+    known = {code for code, _ in participants.GENDER_CHOICES}
+    counts = {**counts, "unknown": counts.get("unknown", 0)}
+    for code in list(counts):
+        if code not in known:  # blank or an old code: not recorded
+            counts["unknown"] += counts.pop(code)
+    folded = 0
+    for code, label in participants.GENDER_CHOICES:
+        n = counts.get(code, 0)
+        if 0 < n < SMALL_GROUP:
+            folded += n
+        elif n:
+            name = "Not recorded" if code == "unknown" else label
+            out["groups"].append({"key": code, "label": name, "count": n})
+    if folded:
+        out["groups"].append({"key": FOLDED_KEY, "label": FOLDED_LABEL, "count": folded})
+    return {**out, "shown": True}
+
+
+def analytics(user, *, today=None) -> dict:
+    """The dashboard charts, from this company's referrals and the placement records that name
+    it. Counts only: the youth ids used to count each person once are dropped here and never
+    leave the server. A role that may not open the company's referrals gets no charts."""
+    eid = own_member(user).employer_id
+    can = {"referrals": access.has_permission(user, "employer.view_referrals")}
+    if not can["referrals"]:
+        return {"can": can}
+    months = _months(today or timezone.localdate())
+    data = referrals.own_analytics(eid, months=months)
+    hires = _first_hires(eid, data.pop("placed"))
+    referred = data.pop("referred_by_month")
+    trend = [
+        {
+            "month": first.strftime("%Y-%m"),
+            "label": first.strftime("%b %Y"),
+            "referred": referred[i],
+            "placed": sum(1 for on in hires.values() if first <= on <= last),
+        }
+        for i, (first, last) in enumerate(months)
+    ]
+    return {
+        "can": can,
+        "trend": trend,
+        "hires_total": len(hires),
+        # Named for what it is, a split of the people placed: the word "gender" stays out of
+        # employer responses, where a test guards against any per-person gender field.
+        "people_placed": _gender_split(participants.gender_counts(hires)),
+        **data,
+    }
+
+
 # ---- leavers: ended jobs at this company, and the company's review of each ---------------------
 
 

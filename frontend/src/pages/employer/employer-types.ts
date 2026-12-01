@@ -19,6 +19,39 @@ export interface Activity {
   link: string;
 }
 
+/** Counts for the dashboard charts: this company's referrals and hires only, never a name. */
+export interface Charts {
+  trend: { month: string; label: string; referred: number; placed: number }[];
+  hires_total: number;
+  /** The people placed with the company, split by gender. Hidden (shown: false) below
+   * min_people; a group smaller than small_group is folded into "Smaller groups combined". */
+  people_placed: {
+    total: number;
+    shown: boolean;
+    min_people: number;
+    small_group: number;
+    groups: { key: string; label: string; count: number }[];
+  };
+  funnel: { key: string; label: string; count: number }[];
+  by_opportunity: {
+    opportunity_id: string;
+    opportunity: string;
+    referred: number;
+    placed: number;
+  }[];
+  more_opportunities: number;
+  decision: {
+    buckets: { key: string; label: string; count: number }[];
+    decided: number;
+    undecided: number;
+    median_days: number | null;
+    min_for_median: number;
+  };
+}
+
+/** GET /employer/analytics: the charts, or only `can` for a role that may not open referrals. */
+export type Analytics = { can: { referrals: boolean } } & Partial<Charts>;
+
 export interface Dashboard {
   can: { opportunities: boolean; referrals: boolean; team: boolean };
   attention: Attention[];

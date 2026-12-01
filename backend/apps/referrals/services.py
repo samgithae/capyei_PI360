@@ -685,6 +685,7 @@ EMPLOYER_MOVES = _own.EMPLOYER_MOVES
 move_own_referral = _own.move_own_referral
 own_cv = _own.own_cv
 own_dashboard = _own.own_dashboard
+own_analytics = _own.own_analytics
 own_cv_pdf = _own.own_cv_pdf
 own_photo = _own.own_photo
 own_referral = _own.own_referral

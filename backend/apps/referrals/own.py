@@ -274,6 +274,122 @@ def own_dashboard(employer_id, *, people, now=None) -> dict:
     }
 
 
+# ---- analytics: charts built only from this company's referrals ------------------------------
+
+# How far a referral got. A referral counts at a step once any move took it there (or it sits
+# there now), so one that went on to be placed still counts as reviewed and selected.
+REACHED = (
+    ("referred", "Referred", None),
+    (
+        "reviewed",
+        "Looked at",
+        {
+            Referral.UNDER_REVIEW,
+            Referral.INTERVIEW,
+            Referral.SELECTED,
+            Referral.PLACED,
+            Referral.REJECTED,
+        },
+    ),
+    ("interviewed", "Interviewed", {Referral.INTERVIEW}),
+    ("selected", "Selected", {Referral.SELECTED, Referral.PLACED}),
+    ("placed", "Placed", {Referral.PLACED}),
+)
+# A decision is choosing the candidate or turning them down.
+DECISIONS = {Referral.SELECTED, Referral.PLACED, Referral.REJECTED}
+DECISION_BUCKETS = (
+    ("0-1", "0 to 1 day", 0, 1),
+    ("2-3", "2 to 3 days", 2, 3),
+    ("4-7", "4 to 7 days", 4, 7),
+    ("8-14", "8 to 14 days", 8, 14),
+    ("15-30", "15 to 30 days", 15, 30),
+    ("31+", "Over 30 days", 31, None),
+)
+MIN_FOR_MEDIAN = 3  # a "typical" time from one or two referrals would mislead
+TOP_OPPORTUNITIES = 8
+
+
+def _day(at):
+    return timezone.localdate(at)
+
+
+def own_analytics(employer_id, *, months) -> dict:
+    """Counts for the employer dashboard charts. ``months`` is the list of ``(first day, last
+    day)`` pairs the trend covers. No names, contacts or personal fields are returned; the only
+    ids are the youth ids in ``placed``, which the portal combines with placement records and
+    never passes on."""
+    base = _qs(employer_id).order_by()
+    rows = list(base.values("pk", "stage", "referred_at", "opportunity_id", "opportunity__title"))
+    reached: dict = {r["pk"]: {r["stage"]} for r in rows}
+    placed_at: dict = {}
+    decided_at: dict = {}
+    events = (
+        StageEvent.objects.filter(referral__in=base, kind=StageEvent.TRANSITION)
+        .order_by("at")
+        .values_list("referral_id", "to_stage", "at")
+    )
+    for rid, to, at in events:
+        reached.setdefault(rid, set()).add(to)
+        if to == Referral.PLACED:
+            placed_at.setdefault(rid, at)
+        if to in DECISIONS:
+            decided_at.setdefault(rid, at)
+
+    funnel = []
+    for key, label, stages in REACHED:
+        n = len(rows) if stages is None else sum(1 for r in rows if reached[r["pk"]] & stages)
+        funnel.append({"key": key, "label": label, "count": n})
+
+    # Referred per month; the portal adds the hires.
+    referred = []
+    for first, last in months:
+        n = sum(1 for r in rows if r["referred_at"] and first <= _day(r["referred_at"]) <= last)
+        referred.append(n)
+
+    per_opp: dict = {}
+    for r in rows:
+        o = per_opp.setdefault(
+            r["opportunity_id"],
+            {"opportunity_id": str(r["opportunity_id"]), "opportunity": r["opportunity__title"],
+             "referred": 0, "placed": 0},
+        )  # fmt: skip
+        o["referred"] += 1
+        o["placed"] += Referral.PLACED in reached[r["pk"]]
+    by_opportunity = sorted(per_opp.values(), key=lambda o: (-o["referred"], o["opportunity"]))
+
+    days = sorted(
+        max(0, (decided_at[r["pk"]] - r["referred_at"]).days)
+        for r in rows
+        if r["pk"] in decided_at and r["referred_at"]
+    )
+    buckets = [
+        {
+            "key": key,
+            "label": label,
+            "count": sum(1 for d in days if lo <= d and (hi is None or d <= hi)),
+        }
+        for key, label, lo, hi in DECISION_BUCKETS
+    ]
+    undecided = sum(1 for r in rows if r["stage"] in Referral.ACTIVE and r["pk"] not in decided_at)
+    median = days[len(days) // 2] if len(days) >= MIN_FOR_MEDIAN else None
+
+    participant_of = dict(base.values_list("pk", "participant_id"))
+    return {
+        "referred_by_month": referred,
+        "funnel": funnel,
+        "by_opportunity": by_opportunity[:TOP_OPPORTUNITIES],
+        "more_opportunities": max(0, len(by_opportunity) - TOP_OPPORTUNITIES),
+        "decision": {
+            "buckets": buckets,
+            "decided": len(days),
+            "undecided": undecided,
+            "median_days": median,
+            "min_for_median": MIN_FOR_MEDIAN,
+        },
+        "placed": [(participant_of[rid], _day(at)) for rid, at in placed_at.items()],
+    }
+
+
 def _history(r, people) -> list[dict]:
     """The company's own moves with their notes, and staff moves as "PI360 placement team" with
     no note. Which staff member acted is never shown."""
