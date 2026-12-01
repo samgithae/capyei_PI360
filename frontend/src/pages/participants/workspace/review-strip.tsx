@@ -6,6 +6,7 @@ import { api, post } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { AvailabilityToggle } from './availability-card';
 import type { Detail } from './types';
 
 interface Event {
@@ -18,7 +19,8 @@ interface Event {
 
 /**
  * The review flag on one youth (D-084): why it is on the work list, a way to mark it reviewed or
- * flag it, and the history. It blocks nothing.
+ * flag it, and the history. It blocks nothing. The Open for opportunities switch sits on the
+ * right of the same row, so it can be changed from any tab.
  */
 export function ReviewStrip({ p }: { p: Detail }) {
   const { can } = useAuth();
@@ -89,6 +91,9 @@ export function ReviewStrip({ p }: { p: Detail }) {
         >
           {showHistory ? 'Hide review history' : 'Review history'}
         </Button>
+        <div className="ml-auto">
+          <AvailabilityToggle participantId={p.id} compact />
+        </div>
       </div>
       {mode && (
         <form

@@ -9,6 +9,7 @@ class PortalConfig(AppConfig):
     def ready(self):
         from apps.api import digest
 
-        from . import digest_lines
+        from . import digest_lines, referral_mail
 
         digest.register(digest_lines.lines)
+        referral_mail.connect()

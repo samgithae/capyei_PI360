@@ -553,6 +553,30 @@ KINDS = {
 }
 
 
+# What the youth sees a section called in their own updates.
+CHECK_LABELS = {
+    "qualification": "Education",
+    "skill": "Skills",
+    "experience": "Work experience",
+    "certification": "Certifications",
+    "practical": "Internships and practical experience",
+    "language": "Languages",
+    "readiness": "Summary and preferences",
+}
+
+
+def checked_entries(participant_id) -> list[dict]:
+    """When staff checked each of the youth's CV entries: the section and the time, nothing
+    more (no method, notes or who). Read by the youth's own updates."""
+    out = []
+    for kind, model in KINDS.items():
+        times = model.objects.filter(
+            participant_id=participant_id, verified_at__isnull=False
+        ).values_list("verified_at", flat=True)
+        out.extend({"section": CHECK_LABELS[kind], "at": at} for at in times)
+    return out
+
+
 @transaction.atomic
 def verify(*, actor, p: Participant, kind: str, fact_id, verified: bool) -> dict:
     model = KINDS.get(kind)

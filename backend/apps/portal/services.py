@@ -343,16 +343,69 @@ def _consented_account(user):
     return account
 
 
+NOTICES_SHOWN = 30
+
+
+def _checked_notices(participant_id) -> list[dict]:
+    """Staff checking CV entries, one notice per section per day (checking ten skills at once is
+    one piece of news, not ten), at the latest check that day."""
+    groups: dict[tuple, list] = {}
+    for c in participants.profile_checked_entries(participant_id):
+        day = timezone.localtime(c["at"]).date()
+        groups.setdefault((c["section"], day), []).append(c["at"])
+    out = []
+    for (section, _day), times in groups.items():
+        n = len(times)
+        text = (
+            f"Staff checked an entry in your CV: {section}."
+            if n == 1
+            else f"Staff checked {n} entries in your CV: {section}."
+        )
+        out.append(
+            {"kind": "cv_checked", "text": text, "link": "/me/profile?tab=cv", "at": max(times)}
+        )
+    return out
+
+
+def _notice_feed(account) -> dict:
+    """The youth's own updates, newest first: registration confirmed, each step their referrals
+    reached, and staff checking their CV. Worked out from the records each time, so nothing is
+    stored twice; ``notices_seen_at`` marks what they have read."""
+    pid = account.participant_id
+    items = list(referrals.learner_updates(pid))
+    for req in RegistrationRequest.objects.filter(
+        participant_id=pid,
+        status__in=[RegistrationRequest.APPROVED, RegistrationRequest.LINKED],
+        reviewed_at__isnull=False,
+    ):
+        items.append(
+            {
+                "kind": "registration_confirmed",
+                "text": "Your registration is confirmed. Your officer can now match you to "
+                "opportunities.",
+                "link": "/me",
+                "at": req.reviewed_at,
+            }
+        )
+    items.extend(_checked_notices(pid))
+    items.sort(key=lambda i: i["at"], reverse=True)
+    since = account.notices_seen_at
+    shown = items[:NOTICES_SHOWN]
+    for i in shown:
+        i["new"] = since is None or i["at"] > since
+        i["at"] = i["at"].isoformat()
+    return {"unread": sum(1 for i in shown if i["new"]), "items": shown}
+
+
 def notices(*, user) -> dict:
-    account = _consented_account(user)
-    return referrals.learner_notices(account.participant_id, account.notices_seen_at)
+    return _notice_feed(_consented_account(user))
 
 
 def mark_notices_seen(*, user) -> dict:
     account = _consented_account(user)
     account.notices_seen_at = timezone.now()
     account.save(update_fields=["notices_seen_at"])
-    return referrals.learner_notices(account.participant_id, account.notices_seen_at)
+    return _notice_feed(account)
 
 
 def placement(*, user) -> dict:

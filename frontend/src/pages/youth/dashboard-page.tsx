@@ -1,18 +1,19 @@
 import { CvCompletion, useMyCv } from '@/pages/participants/cv/cv-completion';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { Helmet } from 'react-helmet-async';
 import { Link, Navigate } from 'react-router';
-import { api, post } from '@/lib/api';
+import { api } from '@/lib/api';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { DataCard } from '@/components/data-card';
 import { PageHeader } from '@/components/shared/page-header';
 import { StatusBadge } from '@/components/shared/status-badge';
 import { ErrorState, LoadingState } from '@/components/states';
-import type { Journey, Notices } from './journey';
+import type { Journey } from './journey';
 import { MyAvailability } from './my-availability';
 import { SignupStatus, type Signup } from './signup-status';
 import { StepTracker } from './step-tracker';
+import { useMarkNoticesSeen, useYouthNotices } from './youth-bell';
 
 interface Me {
   name: string;
@@ -47,17 +48,8 @@ export function DashboardPage() {
   });
 
   const cv = useMyCv(given);
-  const qc = useQueryClient();
-  const notices = useQuery({
-    queryKey: ['youth-notices'],
-    queryFn: () => api<Notices>('/youth/notices'),
-    enabled: given,
-    retry: false,
-  });
-  const markSeen = useMutation({
-    mutationFn: () => post<Notices>('/youth/notices'),
-    onSuccess: (n) => qc.setQueryData(['youth-notices'], n),
-  });
+  const notices = useYouthNotices(given);
+  const markSeen = useMarkNoticesSeen();
 
   if (me.isError)
     return <ErrorState error={me.error} onRetry={() => void me.refetch()} />;
@@ -98,11 +90,17 @@ export function DashboardPage() {
           <div className="space-y-2 p-5 text-sm">
             <ul className="space-y-1">
               {notices.data.items.slice(0, 5).map((n, i) => (
-                <li key={i}>
-                  <span className="text-muted-foreground">
+                <li key={i} className={n.new ? 'font-medium' : undefined}>
+                  <span className="font-normal text-muted-foreground">
                     {new Date(n.at).toLocaleDateString()}
                   </span>{' '}
-                  · {n.text}
+                  ·{' '}
+                  <Link
+                    className="inline-flex min-h-11 items-center hover:text-primary hover:underline sm:min-h-0"
+                    to={n.link}
+                  >
+                    {n.text}
+                  </Link>
                 </li>
               ))}
             </ul>

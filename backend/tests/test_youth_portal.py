@@ -386,6 +386,82 @@ def test_interview_details_notices_and_placement(steward, person):
     assert str(done.pk) == p["referrals"][0]["id"]
 
 
+def _consented_youth(person, steward):
+    from django.contrib.auth.models import User
+
+    activate(person, steward)
+    youth = api(User.objects.get(username=EMAIL))
+    youth.post(
+        "/api/v1/youth/consent",
+        {"version": services.CONSENT_VERSION},
+        content_type="application/json",
+    )
+    return youth
+
+
+def test_notices_tell_the_youth_each_referral_step_in_plain_words(steward, person):
+    youth = _consented_youth(person, steward)
+    r = _referral(person, "Welder", ["draft", "submitted", "under_review", "interview",
+                                     "selected", "placed"])  # fmt: skip
+    _referral(person, "Cook", ["draft", "submitted", "rejected"])
+    n = youth.get("/api/v1/youth/notices").json()
+    texts = [i["text"] for i in n["items"]]
+    assert "You were referred to Welder at Employer Welder." in texts
+    assert "Employer Welder is reviewing your referral for Welder." in texts
+    assert "You are invited to an interview for Welder at Employer Welder." in texts
+    assert "You were selected for Welder at Employer Welder." in texts
+    assert any(t.startswith("You were placed: Welder at Employer Welder") for t in texts)
+    assert any(t.startswith("You were not selected for Cook") for t in texts)
+    welder = [i for i in n["items"] if i.get("referral_id") == str(r.pk)]
+    assert {i["link"] for i in welder} == {f"/me/opportunities/{r.pk}"}
+    assert "private staff note" not in str(n)
+    assert n["unread"] == len(n["items"]) and all(i["new"] for i in n["items"])
+
+    youth.post("/api/v1/youth/notices")
+    after = youth.get("/api/v1/youth/notices").json()
+    assert after["unread"] == 0 and not any(i["new"] for i in after["items"])
+
+
+def test_notices_say_when_registration_is_confirmed(steward, person):
+    from apps.portal.models import RegistrationRequest
+
+    youth = _consented_youth(person, steward)
+    youth.post("/api/v1/youth/notices")
+    RegistrationRequest.objects.create(
+        given_name="Amina", family_name="Test", date_of_birth="2004-01-01",
+        status=RegistrationRequest.LINKED, participant=person,
+        reviewed_at=timezone.now() + timedelta(seconds=1),
+    )  # fmt: skip
+    n = youth.get("/api/v1/youth/notices").json()
+    assert n["unread"] == 1
+    top = n["items"][0]
+    assert top["text"].startswith("Your registration is confirmed.")
+    assert top["link"] == "/me" and top["new"] is True
+
+
+def test_notices_group_cv_checks_by_section_and_day(steward, person):
+    skills = [Skill.objects.create(name=f"Notice skill {i}", code=f"NS{i}") for i in range(3)]
+    now = timezone.now()
+    for s in skills:
+        ParticipantSkill.objects.create(participant=person, skill=s, verified_at=now)
+    ParticipantSkill.objects.create(
+        participant=person, skill=Skill.objects.create(name="Unchecked skill", code="NSX")
+    )
+    youth = _consented_youth(person, steward)
+    n = youth.get("/api/v1/youth/notices").json()
+    cv = [i for i in n["items"] if i["link"] == "/me/profile?tab=cv"]
+    assert [i["text"] for i in cv] == ["Staff checked 3 entries in your CV: Skills."]
+    assert "verified_by" not in str(n) and "method" not in str(n)
+
+
+def test_notices_need_consent(steward, person):
+    from django.contrib.auth.models import User
+
+    activate(person, steward)
+    youth = api(User.objects.get(username=EMAIL))
+    assert youth.get("/api/v1/youth/notices").status_code in (400, 403)
+
+
 def test_account_status_shows_creation_and_last_sign_in(steward, person):
     activate(person, steward)
     url = f"/api/v1/participants/{person.pk}/invite"

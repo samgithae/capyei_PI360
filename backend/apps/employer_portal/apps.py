@@ -9,8 +9,9 @@ class EmployerPortalConfig(AppConfig):
     def ready(self):
         from apps.api import access
 
-        from . import sync
+        from . import referral_mail, sync
         from .services import mfa_required
 
         access.register_mfa_policy(mfa_required)
         sync.connect()
+        referral_mail.connect()

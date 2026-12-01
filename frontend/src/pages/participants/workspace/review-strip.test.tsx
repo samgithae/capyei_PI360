@@ -79,4 +79,54 @@ describe('ReviewStrip', () => {
     expect(screen.getByText('Needs review')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Mark reviewed' })).toBeNull();
   });
+
+  it('shows the Open for opportunities switch on the right and asks why before changing it', async () => {
+    api.mockImplementation((url: string, init?: { method?: string }) =>
+      Promise.resolve(
+        url.endsWith('/availability')
+          ? {
+              open: true,
+              source: 'default',
+              reason: '',
+              set_at: null,
+              stale: false,
+              open_referrals: init?.method === 'PUT' ? 0 : 2,
+            }
+          : { results: [] },
+      ),
+    );
+    show(detail('none'));
+    const toggle = await screen.findByRole('switch', {
+      name: 'Open for opportunities',
+    });
+    expect(toggle.getAttribute('aria-checked')).toBe('true');
+    fireEvent.click(toggle);
+    expect(await screen.findByText(/2 referrals still open/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    expect(
+      await screen.findByText('Say why you are changing this.'),
+    ).toBeTruthy();
+    expect(api).not.toHaveBeenCalledWith(
+      '/participants/p1/availability',
+      expect.objectContaining({ method: 'PUT' }),
+    );
+  });
+
+  it('lets a read-only role see the switch but not change it', async () => {
+    permissions = [];
+    api.mockResolvedValue({
+      open: false,
+      source: 'officer',
+      reason: '',
+      set_at: null,
+      stale: false,
+      open_referrals: 0,
+    });
+    show(detail('needs_review'));
+    const toggle = await screen.findByRole('switch', {
+      name: 'Open for opportunities',
+    });
+    expect(toggle.getAttribute('aria-checked')).toBe('false');
+    expect((toggle as HTMLButtonElement).disabled).toBe(true);
+  });
 });

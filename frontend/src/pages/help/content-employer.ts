@@ -86,14 +86,16 @@ export const EMPLOYER_GUIDES: Guide[] = [
     needs: ['employer.view_referrals'],
     to: { path: '/employer/referrals', label: 'Open referrals' },
     steps: [
+      'When a CAP-YEI officer refers someone to one of your opportunities, everyone at your company who can see referrals gets an e-mail and a notice under the bell at the top, both with a link straight to it. Opening the notice marks it as read.',
       'Open a referral to read the young person’s profile and download their CV.',
       'Move them to Under review, Interview, Selected or Rejected. A reason is required when you reject.',
-      'To arrange an interview, set the date, time and place. The change is recorded.',
+      'To arrange an interview, set the date, time and place. The change is recorded, and the young person is e-mailed the details.',
       'You see their phone and email only after you select them. Until then, PI 360 staff stay in touch.',
       'Only PI 360 staff mark someone Placed, after you tell them. Contact them if a young person starts work.',
+      'When CAP-YEI staff move one of your referrals, for example to Interview, Placed or Withdrawn, or change the interview details, you get an e-mail and a notice under the bell too. Changes you make yourself are not sent back to you.',
     ],
     why: 'Contact details are protected until you have chosen someone, so young people are not contacted before a decision.',
-    updated: '2026-11',
+    updated: '2026-12',
   },
   {
     slug: 'employer-leavers',

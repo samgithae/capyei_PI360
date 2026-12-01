@@ -28,6 +28,7 @@ from .profile import (  # noqa: F401
     ProfileError,
     capability_snapshots,  # read by the compatibility rules
 )
+from .profile import checked_entries as profile_checked_entries  # noqa: F401
 from .profile import options as profile_options  # noqa: F401
 from .profile import read as read_profile  # noqa: F401
 from .profile import write as write_profile  # noqa: F401
@@ -462,6 +463,7 @@ __all__ = [
     "profile_options",
     "profile_serializer",
     "read_profile",
+    "profile_checked_entries",
     "write_profile",
     "find_pairs",
     "involved_in_merge",

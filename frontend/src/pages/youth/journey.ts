@@ -30,9 +30,18 @@ export interface JourneyDetail extends JourneyItem {
   closing_date: string | null;
   timeline: { label: string; at: string }[];
 }
+/** One of the youth's own updates: a referral step, registration confirmed, or a CV check. */
+export interface Notice {
+  kind: string;
+  text: string;
+  at: string;
+  link: string;
+  referral_id?: string;
+  new: boolean;
+}
 export interface Notices {
   unread: number;
-  items: { referral_id: string; text: string; at: string }[];
+  items: Notice[];
 }
 export interface MyPlacement {
   placements: {

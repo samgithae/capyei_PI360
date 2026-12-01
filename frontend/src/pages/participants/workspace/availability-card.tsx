@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { errorText } from '@/pages/cases/case-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { BriefcaseBusiness } from 'lucide-react';
 import { api } from '@/lib/api';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -28,16 +29,29 @@ export function sourceText(a: Availability) {
   return 'open unless the youth or an officer closes it';
 }
 
-/** Open for opportunities (D-073). Closed youth are not suggested for jobs. */
-export function AvailabilityCard({ participantId }: { participantId: string }) {
-  const { can } = useAuth();
-  const qc = useQueryClient();
-  const key = ['availability', participantId];
-  const q = useQuery({
-    queryKey: key,
+function useAvailability(participantId: string) {
+  return useQuery({
+    queryKey: ['availability', participantId],
     queryFn: () =>
       api<Availability>(`/participants/${participantId}/availability`),
   });
+}
+
+/**
+ * The Open for opportunities switch with its reason dialog. Used on the Account card and, compact,
+ * in the review strip under the youth's name; both read the same query, so they stay in step.
+ */
+export function AvailabilityToggle({
+  participantId,
+  compact = false,
+}: {
+  participantId: string;
+  compact?: boolean;
+}) {
+  const { can } = useAuth();
+  const qc = useQueryClient();
+  const id = useId();
+  const q = useAvailability(participantId);
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
@@ -51,13 +65,92 @@ export function AvailabilityCard({ participantId }: { participantId: string }) {
         body: JSON.stringify({ open: next, reason: reason.trim() }),
       }),
     onSuccess: (r) => {
-      qc.setQueryData(key, r);
+      qc.setQueryData(['availability', participantId], r);
       qc.invalidateQueries({ queryKey: ['opportunity-suggestions'] });
       setOpen(false);
     },
     onError: (e) => setError(errorText(e)),
   });
 
+  if (!a) return null;
+  const toggle = (
+    <Switch
+      id={id}
+      checked={a.open}
+      disabled={!can('participants.edit')}
+      onCheckedChange={() => {
+        setReason('');
+        setError('');
+        setOpen(true);
+      }}
+    />
+  );
+  return (
+    <>
+      <div
+        className="flex items-center gap-2"
+        title={
+          compact
+            ? `${a.open ? 'Open' : 'Closed'}: ${sourceText(a)}`
+            : undefined
+        }
+      >
+        {compact && (
+          <BriefcaseBusiness
+            aria-hidden
+            className={
+              a.open ? 'size-4 text-success' : 'size-4 text-muted-foreground'
+            }
+          />
+        )}
+        {!compact && toggle}
+        <Label
+          htmlFor={id}
+          className={compact ? 'text-sm font-normal' : undefined}
+        >
+          {compact
+            ? 'Open for opportunities'
+            : `Open for opportunities: ${a.open ? 'On' : 'Off'}`}
+        </Label>
+        {compact && toggle}
+      </div>
+      <FormModal
+        open={open}
+        onOpenChange={setOpen}
+        title={next ? 'Open for opportunities' : 'Close for opportunities'}
+        description={
+          !next && a.open_referrals > 0
+            ? `This youth has ${a.open_referrals} referral${a.open_referrals === 1 ? '' : 's'} still open. They stay open; check them.`
+            : 'The change is recorded with your name and the reason.'
+        }
+        pending={save.isPending}
+        error={error}
+        onSubmit={() => {
+          if (!reason.trim()) {
+            setError('Say why you are changing this.');
+            return;
+          }
+          setError('');
+          save.mutate();
+        }}
+      >
+        <div className="space-y-1.5">
+          <Label htmlFor={`${id}-reason`}>Reason</Label>
+          <Input
+            id={`${id}-reason`}
+            maxLength={300}
+            value={reason}
+            onChange={(e) => setReason(e.target.value)}
+          />
+        </div>
+      </FormModal>
+    </>
+  );
+}
+
+/** Open for opportunities (D-073). Closed youth are not suggested for jobs. */
+export function AvailabilityCard({ participantId }: { participantId: string }) {
+  const a = useAvailability(participantId).data;
   if (!a) return null;
   return (
     <Card>
@@ -84,51 +177,7 @@ export function AvailabilityCard({ participantId }: { participantId: string }) {
             referrals are not changed.
           </p>
         )}
-        <div className="flex items-center gap-2">
-          <Switch
-            id="availability-toggle"
-            checked={a.open}
-            disabled={!can('participants.edit')}
-            onCheckedChange={() => {
-              setReason('');
-              setError('');
-              setOpen(true);
-            }}
-          />
-          <Label htmlFor="availability-toggle">
-            Open for opportunities: {a.open ? 'On' : 'Off'}
-          </Label>
-        </div>
-        <FormModal
-          open={open}
-          onOpenChange={setOpen}
-          title={next ? 'Open for opportunities' : 'Close for opportunities'}
-          description={
-            !next && a.open_referrals > 0
-              ? `This youth has ${a.open_referrals} referral${a.open_referrals === 1 ? '' : 's'} still open. They stay open; check them.`
-              : 'The change is recorded with your name and the reason.'
-          }
-          pending={save.isPending}
-          error={error}
-          onSubmit={() => {
-            if (!reason.trim()) {
-              setError('Say why you are changing this.');
-              return;
-            }
-            setError('');
-            save.mutate();
-          }}
-        >
-          <div className="space-y-1.5">
-            <Label htmlFor="availability-reason">Reason</Label>
-            <Input
-              id="availability-reason"
-              maxLength={300}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-            />
-          </div>
-        </FormModal>
+        <AvailabilityToggle participantId={participantId} />
       </CardContent>
     </Card>
   );

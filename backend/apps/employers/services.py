@@ -1126,6 +1126,17 @@ def brief_employers(ids) -> dict:
     }
 
 
+def contact_emails(employer_id) -> list[str]:
+    """E-mail addresses on the employer's contact list, the primary contact first."""
+    seen, out = set(), []
+    for c in EmployerContact.objects.filter(employer_id=employer_id).exclude(email=""):
+        address = c.email.strip()
+        if address and address.lower() not in seen:
+            seen.add(address.lower())
+            out.append(address)
+    return out
+
+
 def brief_opportunities(ids) -> dict:
     out = {}
     for o in Opportunity.objects.filter(pk__in=list(ids)).select_related("employer"):

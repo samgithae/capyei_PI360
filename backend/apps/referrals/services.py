@@ -8,6 +8,7 @@ import uuid
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.db.models import Count, Q
+from django.dispatch import Signal
 from django.utils import timezone
 
 from apps.api.access import has_permission
@@ -17,6 +18,21 @@ from apps.employers import services as employers
 from apps.participants import services as participants
 
 from .models import Referral, StageEvent
+
+# Sent once a change is saved (after the transaction commits, so a rollback never mails anyone):
+# a referral reached step ``what`` (a stage), or ``what == INTERVIEW_DETAILS``; ``actor_id`` is
+# who made the change (None for the system). The portals use it to tell the youth and the
+# employer without this module knowing about them.
+referral_changed = Signal()
+INTERVIEW_DETAILS = "interview_details"
+
+
+def _announce(referral, what, actor):
+    rid, aid = referral.pk, getattr(actor, "pk", None)
+    transaction.on_commit(
+        lambda: referral_changed.send(sender=Referral, referral_id=rid, what=what, actor_id=aid)
+    )
+
 
 EDIT, APPROVE = "referrals.edit", "referrals.approve"
 
@@ -152,6 +168,7 @@ def create_referral(*, actor, participant_id, opportunity_id, note="", submit=Tr
         referral.save()
         _event(referral, actor=actor, kind=StageEvent.TRANSITION, from_stage=Referral.DRAFT,
                to=Referral.SUBMITTED)  # fmt: skip
+        _announce(referral, Referral.SUBMITTED, actor)
     audit.record(
         actor=actor, action="referral.created", object_type="referral", object_id=referral.pk,
         after={"participant": str(participant_id), "opportunity": str(opportunity_id),
@@ -181,6 +198,7 @@ def transition(*, actor, referral, to, reason_id=None, note=""):
     referral.save()
     _event(referral, actor=actor, kind=StageEvent.TRANSITION, from_stage=from_stage, to=to,
            reason_id=reason_id, note=note)  # fmt: skip
+    _announce(referral, to, actor)
     audit.record(
         actor=actor, action="referral.stage_changed", object_type="referral",
         object_id=referral.pk, before=before, after=_snapshot(referral), reason=note,
@@ -206,6 +224,7 @@ def set_interview(*, actor, referral, at, place="", note=""):
             "interview_at", "interview_place", "interview_note", "interview_set_at", "updated_at"
         ]
     )  # fmt: skip
+    _announce(referral, INTERVIEW_DETAILS, actor)
     audit.record(
         actor=actor, action="referral.interview_set", object_type="referral",
         object_id=referral.pk, before=before, after={"interview_at": at.isoformat()},
@@ -422,34 +441,86 @@ def learner_referral(participant_id, referral_id) -> dict | None:
     }
 
 
-def learner_notices(participant_id, since=None) -> dict:
-    """Plain-language updates for the learner, newest first: each step reached and each time
-    interview details were set or changed. ``unread`` counts those after ``since``."""
+# What the learner is told when their referral reaches a step. Plain words, no staff notes.
+_LEARNER_NEWS = {
+    Referral.SUBMITTED: "You were referred to {title} at {employer}.",
+    Referral.UNDER_REVIEW: "{employer} is reviewing your referral for {title}.",
+    Referral.INTERVIEW: "You are invited to an interview for {title} at {employer}.",
+    Referral.SELECTED: "You were selected for {title} at {employer}.",
+    Referral.PLACED: "You were placed: {title} at {employer}. Congratulations!",
+    Referral.REJECTED: "You were not selected for {title} at {employer}. Your officer will "
+    "keep looking for you.",
+    Referral.NO_RESPONSE: "You were not selected for {title} at {employer}. Your officer will "
+    "keep looking for you.",
+    Referral.WITHDRAWN: "Your referral for {title} at {employer} was withdrawn.",
+}
+
+
+def learner_updates(participant_id) -> list[dict]:
+    """Each step the learner's referrals reached, and each time interview details were set or
+    changed: ``{kind, text, link, at, referral_id}`` with ``at`` a datetime, in no order."""
     items = []
     for r in _learner_qs(participant_id):
-        title = r.opportunity.title
+        words = {"title": r.opportunity.title, "employer": r.opportunity.employer.name}
+        link = f"/me/opportunities/{r.id}"
         for e in r.events.all():
-            if e.kind == StageEvent.TRANSITION and e.to_stage in _LEARNER_LABEL:
+            if e.kind == StageEvent.TRANSITION and e.to_stage in _LEARNER_NEWS:
                 items.append(
                     {
+                        "kind": e.to_stage,
                         "referral_id": str(r.id),
-                        "text": f"{title}: {_LEARNER_LABEL[e.to_stage]}",
+                        "text": _LEARNER_NEWS[e.to_stage].format(**words),
+                        "link": link,
                         "at": e.at,
                     }
                 )
         if r.interview_set_at and r.stage == Referral.INTERVIEW:
             items.append(
                 {
+                    "kind": "interview_details",
                     "referral_id": str(r.id),
-                    "text": f"{title}: interview details added or changed",
+                    "text": "Your interview for {title} at {employer}: the date, time or place "
+                    "was added or changed.".format(**words),
+                    "link": link,
                     "at": r.interview_set_at,
                 }
             )
-    items.sort(key=lambda i: i["at"], reverse=True)
-    unread = sum(1 for i in items if since is None or i["at"] > since)
+    return items
+
+
+def mail_facts(referral_id, what) -> dict | None:
+    """What an e-mail about this change may say: the youth, the employer, the opportunity, the
+    learner's sentence for the step and, for interviews, the details meant for the youth. No
+    staff notes or reasons. None if the referral is gone or the step is not one the learner is
+    told about."""
+    r = (
+        Referral.objects.select_related("opportunity__employer")
+        .filter(pk=referral_id)
+        .exclude(stage=Referral.DRAFT)
+        .first()
+    )
+    if r is None:
+        return None
+    words = {"title": r.opportunity.title, "employer": r.opportunity.employer.name}
+    if what == INTERVIEW_DETAILS:
+        text = (
+            "Your interview for {title} at {employer}: the date, time or place was added or "
+            "changed.".format(**words)
+        )
+    elif what in _LEARNER_NEWS:
+        text = _LEARNER_NEWS[what].format(**words)
+    else:
+        return None
+    interview = _learner_interview(r) if what in (Referral.INTERVIEW, INTERVIEW_DETAILS) else None
     return {
-        "unread": unread,
-        "items": [{**i, "at": i["at"].isoformat()} for i in items[:30]],
+        "referral_id": str(r.pk),
+        "what": what,
+        "participant_id": r.participant_id,
+        "employer_id": r.opportunity.employer_id,
+        "opportunity": r.opportunity.title,
+        "employer": r.opportunity.employer.name,
+        "learner_text": text,
+        "interview": interview,
     }
 
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@/auth/auth-context';
 import { NotificationBell } from '@/pages/notifications/notification-bell';
+import { YouthNotificationBell } from '@/pages/youth/youth-bell';
 import { LogOut, Menu, UserRound } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { generalSettings } from '@/config/general.config';
@@ -112,9 +113,11 @@ export function Header() {
 
         <div className="ms-auto flex items-center gap-3 text-sm">
           {me?.authenticated &&
-            !me.permissions?.includes('youth.self_service') && (
+            (me.permissions?.includes('youth.self_service') ? (
+              <YouthNotificationBell />
+            ) : (
               <NotificationBell />
-            )}
+            ))}
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="gap-2 px-2 max-sm:min-w-11">

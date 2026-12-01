@@ -17,7 +17,7 @@ LATEST = 20
 
 
 def handle(kind, *, title, link, permission="", project_ids=(), group_key="", urgent=False,
-           user_ids=()):  # fmt: skip
+           user_ids=(), admins=True):  # fmt: skip
     people = {}
     if user_ids:
         for user in get_user_model().objects.filter(pk__in=user_ids, is_active=True):
@@ -26,8 +26,9 @@ def handle(kind, *, title, link, permission="", project_ids=(), group_key="", ur
         for project_id in project_ids or (None,):
             for user in access.holders(permission, project_id):
                 people[user.pk] = user
-    for user in access.holders("identity.manage_users"):  # the Administrators see everything
-        people.setdefault(user.pk, user)
+    if admins:  # the Administrators see everything staff see
+        for user in access.holders("identity.manage_users"):
+            people.setdefault(user.pk, user)
     for user in people.values():
         _add(user, kind, title, link, group_key, urgent)
 
@@ -45,8 +46,8 @@ GROUPS = {  # what the person sees on the preferences page
     "admin": "Accounts, roles, rules and retention",
 }
 _KIND_GROUP = {
-    "referral": "referrals", "employer": "employers", "import": "imports", "admin": "admin",
-    "rules": "admin",
+    "referral": "referrals", "employer_referral": "referrals", "employer": "employers",
+    "import": "imports", "admin": "admin", "rules": "admin",
 }  # fmt: skip
 
 
